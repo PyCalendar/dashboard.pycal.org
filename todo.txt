@@ -260,7 +260,8 @@ community: where to start, what waits for a review, who contributes.
       a documentation page linking the API reference. label_exists, label_absent, ci_passes,
       ci_fails, merge_conflict, branch_outdated, auto_merge_enabled. The labels with their
       descriptions and colors as a model. Only models and specs: not in the UI yet
-- [ ] The person: look at the page of the pull requests before the conditions go into the UI
+- [x] The person: look at the page of the pull requests before the conditions go into the UI: resolved (the
+      conditions are in the UI now)
 - [x] The conditions grouped in condition/ (with base.py), input/ and spec/
 - [x] The person: should the GitHub App ask for checks:read and statuses:read (and the webhooks
       check_run, check_suite, status), so that ci_passes and ci_fails can be assessed? Every
@@ -793,7 +794,8 @@ community: where to start, what waits for a review, who contributes.
       yields a serialization spec that looks just alike; created when needed (0.15 µs: no instance() needed);
       "absent" and "not present" read as the NOT of present, written as "absent" by default; the NOT of at least
       is below; the switches that are on are an OR (AnyOf); the column Author checks the condition author_state
-- [ ] The person: the rest of the interface of a condition, and "This way, they can react and be put into the ..."
+- [x] The person: the rest of the interface of a condition, and "This way, they can react and be put into the ...":
+      resolved
 - [x] Quality checks (and conditions of Skip if) are grouped into an OR, as into an AND; a radio choice turns an OR
       into an AND and back (or<n>~ in the address, | in the key of the step; Change without JavaScript)
 - [x] The person: translate the new texts of OR into German and Spanish? Yes: translated (also the error of a column)
