@@ -740,7 +740,7 @@ msgid "Which repository?"
 msgstr "¿Qué repositorio?"
 
 msgid "No sign up for the PR message"
-msgstr ""
+msgstr "No hay inscripción para el mensaje del PR"
 
 msgid "Sign in with GitHub"
 msgstr "Iniciar sesión con GitHub"
@@ -1164,6 +1164,8 @@ msgid ""
 "Log in to enable the Pull Request Messages\n"
 "on these repositories:"
 msgstr ""
+"Inicia sesión para activar los mensajes de pull request\n"
+"en estos repositorios:"
 
 msgid "Steps"
 msgstr "Pasos"
@@ -2537,13 +2539,16 @@ msgstr ""
 "quedan fuera."
 
 msgid "The text of the page of signing up, before signing in"
-msgstr ""
+msgstr "El texto de la página de inscripción, antes de iniciar sesión"
 
 #, python-format
 msgid ""
 "People add themselves on the page of signing up, %(signup_url)s, which the "
 "Current Message links to. The page lists the repositories below the text."
 msgstr ""
+"Las personas se inscriben en la página de inscripción, %(signup_url)s, a la "
+"que enlaza el Mensaje actual. La página lista los repositorios debajo del "
+"texto."
 
 msgid "Add to all new pull requests"
 msgstr "Añadir a todos los pull requests nuevos"
@@ -2577,7 +2582,7 @@ msgstr ""
 "sus variables."
 
 msgid "Pull Requests with a status message"
-msgstr ""
+msgstr "Pull requests con un mensaje de estado"
 
 msgid "These pull requests:"
 msgstr "Estos pull requests:"
@@ -2597,16 +2602,18 @@ msgstr "Pull requests cerrados y fusionados"
 #, python-format
 msgid "%(counter)s pull request with a status message."
 msgid_plural "%(counter)s pull requests with a status message."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%(counter)s pull request con un mensaje de estado."
+msgstr[1] "%(counter)s pull requests con un mensaje de estado."
 
 msgid "Sign up"
-msgstr ""
+msgstr "Inscribirse"
 
 msgid ""
 "Authors sign up themselves: their pull requests on these repositories get "
 "the status message."
 msgstr ""
+"Los autores se inscriben por sí mismos: sus pull requests en estos "
+"repositorios reciben el mensaje de estado."
 
 msgid "There is no message yet: no pull request gets a comment."
 msgstr "Aún no hay mensaje: ningún pull request recibe un comentario."
@@ -2615,16 +2622,18 @@ msgid "Create the message"
 msgstr "Crear el mensaje"
 
 msgid "PR message"
-msgstr ""
+msgstr "Mensaje del PR"
 
 #, python-format
 msgid "Hello @%(handle)s,"
-msgstr ""
+msgstr "Hola, @%(handle)s:"
 
 msgid ""
 "Enable Pull Request Messages for all your pull requests on these "
 "repositories?"
 msgstr ""
+"¿Activar los mensajes de pull request para todos tus pull requests en estos "
+"repositorios?"
 
 msgid "Mark all as read"
 msgstr "Marcar todas como leídas"
@@ -4114,10 +4123,10 @@ msgstr[1] ""
 "segundo plano."
 
 msgid "Your pull requests on these repositories get the PR message."
-msgstr ""
+msgstr "Tus pull requests en estos repositorios reciben el mensaje del PR."
 
 msgid "Your pull requests no longer get the PR message."
-msgstr ""
+msgstr "Tus pull requests ya no reciben el mensaje del PR."
 
 #, python-format
 msgid ""

@@ -352,9 +352,11 @@ community: where to start, what waits for a review, who contributes.
 - [x] The columns of conditions filter as an OR: any column that filters
 - [x] A label renamed on GitHub (the same id) is renamed in the saved filters; labels of the same
       name are the same label in a project
-- [ ] The person: the GitHub App on GitHub needs the webhook label (and the other events and
+- [x] The person: the GitHub App on GitHub needs the webhook label (and the other events and
       permissions of the conditions): the owners of the app add them in its settings; until then
-      a new label on a repository comes with the hourly update (a label on a pull request at once)
+      a new label on a repository comes with the hourly update (a label on a pull request at once);
+      done: the live installation of PyCalendar has all permissions and events, none missing
+      (projects/icalendar.json, 2026-11-28)
 - [x] The page of saving a filter: one table of the conditions with their long names, a switch at
       each (on: filters as an OR; off: grayed out, a column that does not filter)
 - [x] Notifications laid out: title, button and documentation, the list of permissions, the text
@@ -656,7 +658,8 @@ community: where to start, what waits for a review, who contributes.
       (it is not loaded: nothing is loaded from other sites)
 - [x] The person: should images of insight.pycal.org be loaded in the previews? Yes: a list of the administrators
 - [x] A variable {pr_merge_box}: the address of the merge box of the pull request on GitHub (#partial-pull-merging)
-- [ ] The person: check that the link of {pr_merge_box} scrolls to the merge box (GitHub shows it only signed in)
+- [x] The person: check that the link of {pr_merge_box} scrolls to the merge box (GitHub shows it only signed in):
+      yes, it does
 - [x] The tasks in the PR message as a numbered list: ":x:  <title>" or ":heavy_check_mark: <title>", then the
       description indented below
 - [x] The page of the message: Apply must be clicked twice (the script sent the form without the button while saving)
@@ -811,6 +814,6 @@ community: where to start, what waits for a review, who contributes.
       as text without links, and Sign in with GitHub; signed in "Hello @handle," the switch (off by default) "Enable
       Pull Request Messages for all your pull requests on these repositories?", the repositories, and Save, which
       adds the handle to the authors of the message (or takes it out)
-- [ ] The person: translate the texts of signing up into German and Spanish?
+- [x] The person: translate the texts of signing up into German and Spanish? Yes: translated
 - [x] The count "N pull requests with a status message" of the Current Message links to the table of pull requests with
       PR Sync on (pull-requests/?col=dashboard~applies~sync)
