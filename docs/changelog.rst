@@ -9,6 +9,15 @@ Changelog
 
 .. towncrier release notes start
 
+0.30.1 (2026-11-28)
+-------------------
+
+Bug fixes
+~~~~~~~~~
+
+- The texts of signing up for the PR message are translated into German and Spanish.
+
+
 0.30.0 (2026-11-27)
 -------------------
 
