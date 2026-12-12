@@ -9,6 +9,15 @@ Changelog
 
 .. towncrier release notes start
 
+0.35.0 (2026-12-12)
+-------------------
+
+New features
+~~~~~~~~~~~~
+
+- The settings of a project have the tab *Customization*: *Show tabs:* has a switch for each tab of the top row, *Overview* and *Pull requests*, to hide it; *Settings* always shows. A hidden tab still opens at its address. The backup keeps the hidden tabs.
+
+
 0.34.0 (2026-12-12)
 -------------------
 
