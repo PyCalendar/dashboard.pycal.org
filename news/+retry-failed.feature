@@ -1,0 +1,1 @@
+The hourly update reads the repositories whose last update failed again, such as when GitHub limited the requests, instead of waiting a day; with ``GITHUB_TOKEN`` it reads the repositories without the GitHub App in detail at once.

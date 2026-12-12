@@ -8,6 +8,7 @@ from collections.abc import Callable
 from datetime import timedelta
 from typing import TYPE_CHECKING
 
+from django.conf import settings
 from django.db import OperationalError, transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -116,8 +117,10 @@ class UpdateQueue:
         """Queue the updates of the repositories whose data may be out of date.
 
         A repository of a project that was not read in the last day (``FRESH``) is read again:
-        also what no webhook tells of. One whose update ended in the last hour, such as one
-        that failed, waits, so that GitHub is not asked again at every view of its page.
+        also what no webhook tells of. So is one whose last update failed, such as when GitHub
+        limited the requests, and, with ``GITHUB_TOKEN``, one without the GitHub App whose pull
+        requests were never read in detail (GraphQL needs a token). One whose update ended in the
+        last hour waits, so that GitHub is not asked again at every view of its page.
 
         Parameters:
             project: Only its repositories; None for those of every project.
@@ -130,9 +133,10 @@ class UpdateQueue:
         found = Repository.objects.filter(projects__isnull=False)
         if project is not None:
             found = found.filter(projects=project)
-        found = found.filter(Q(updated__isnull=True) | Q(updated__lt=now - FRESH)).exclude(
-            updates__finished__gt=now - RETRY
-        )
+        out_of_date = Q(updated__isnull=True) | Q(updated__lt=now - FRESH) | ~Q(error_code="")
+        if settings.GITHUB_TOKEN:  # read in detail for the first time with the token
+            out_of_date |= Q(installation__isnull=True, reviews_changed__isnull=True)
+        found = found.filter(out_of_date).exclude(updates__finished__gt=now - RETRY)
         repositories = list(found.distinct())
         for repository in repositories:
             cls.add_repository(repository, start=start)

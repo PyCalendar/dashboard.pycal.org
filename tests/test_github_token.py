@@ -73,3 +73,41 @@ def test_a_refused_token_has_its_own_error(github, repository, settings):
     assert repository.error_code == "GitHubTokenRefused"
     assert "401 Bad credentials" in repository.error_detail
     assert "expired-token" not in repository.error_detail  # never shown
+
+
+@pytest.fixture
+def in_project(repository, bob):
+    """The repository in a project, read just now without errors and never in detail."""
+    from django.utils import timezone
+
+    from pycal_dashboard.services.project_editor import ProjectEditor
+
+    ProjectEditor.create(bob, "pycal").repositories.add(repository)
+    repository.updated = timezone.now()
+    repository.save()
+    return repository
+
+
+def stale() -> int:
+    from pycal_dashboard.services.update_queue import UpdateQueue
+
+    return UpdateQueue.stale(start=False)
+
+
+def test_a_repository_whose_update_failed_is_read_again_within_the_hour(in_project, settings):
+    """Such as after GitHub limited the requests: not only after a day."""
+    settings.GITHUB_TOKEN = ""
+    assert stale() == 0  # read just now
+    in_project.error_code = "GitHubRateLimited"
+    in_project.save()
+    assert stale() == 1
+
+
+def test_with_the_token_the_repositories_are_read_in_detail_at_once(in_project, settings):
+    """The hourly routine and the start of the worker read them, without waiting a day."""
+    settings.GITHUB_TOKEN = ""
+    assert stale() == 0
+    settings.GITHUB_TOKEN = "site-token"
+    assert stale() == 1
+    assert RepositoryUpdate(in_project).run()  # with the reviews of GraphQL now
+    assert stale() == 0

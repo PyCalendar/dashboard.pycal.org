@@ -866,3 +866,6 @@ community: where to start, what waits for a review, who contributes.
       GitHubTokenRefused; .env.example and docs/reference/settings.rst; labels and comments still need the app
 - [ ] The person: create a fine-grained token (public repositories, read-only) and set GITHUB_TOKEN in the .env of
       the live site, then restart the stack
+- [x] The token is in the deployment as GITHUB_TOKEN (docker-compose.yml passes .env): the repositories update by
+      themselves: the hourly routine (also at the start of the worker) reads again those whose last update
+      failed and, with the token, those without the app not read in detail yet
