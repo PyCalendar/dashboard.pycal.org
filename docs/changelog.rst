@@ -9,6 +9,15 @@ Changelog
 
 .. towncrier release notes start
 
+0.31.1 (2026-12-12)
+-------------------
+
+Bug fixes
+~~~~~~~~~
+
+- Django 5.2.20 fixes a critical vulnerability (CVE-2026-132092) that Trivy found in the image.
+
+
 0.31.0 (2026-12-12)
 -------------------
 

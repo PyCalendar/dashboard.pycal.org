@@ -1,1 +1,0 @@
-Django 5.2.20 fixes a critical vulnerability (CVE-2026-132092) that Trivy found in the image.
