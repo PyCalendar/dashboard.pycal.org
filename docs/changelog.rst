@@ -9,6 +9,15 @@ Changelog
 
 .. towncrier release notes start
 
+0.30.2 (2026-12-12)
+-------------------
+
+Bug fixes
+~~~~~~~~~
+
+- Scrapers that ignore ``robots.txt`` no longer make dashboard.pycal.org slow: visitors who are not signed in may choose the columns of tables of pull requests about once a second together, and a page asks the others to try again or to sign in.
+
+
 0.30.1 (2026-11-28)
 -------------------
 
