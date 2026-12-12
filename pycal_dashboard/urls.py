@@ -227,8 +227,7 @@ urlpatterns = [
         projects.project_moved,
         {"page": "collaborators"},
     ),
-    # the tabs Filters, Steps and PR Sync before they were tabs of the pull requests; the labels
-    # of the steps on GitHub link to steps/?step_id= (step_label_names.py)
+    # the tabs Filters, Steps and PR Sync before they were tabs of the pull requests
     *(
         path(
             f"projects/<project_slug:slug>/{tab}/{rest}",

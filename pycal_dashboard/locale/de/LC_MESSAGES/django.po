@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 13:23+0000\n"
+"POT-Creation-Date: 2026-12-12 13:50+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2451,6 +2451,9 @@ msgstr "Aktuelle Nachricht"
 
 msgid "Status Label"
 msgstr "Status-Label"
+
+msgid "Scope"
+msgstr ""
 
 msgid ""
 "The edited message is not applied yet: the pull requests still get the "

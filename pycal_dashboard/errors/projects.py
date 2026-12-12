@@ -495,7 +495,7 @@ class MessageSignupClosed(ProjectError):
 
     - the project has no message of PR Sync yet, or it was never applied, or
     - its writers switched off *Add to the open pull requests of these people* on the page
-      *Synchronization* of PR Sync.
+      *Scope* of Pull requests → Synchronization.
 
     Resolve:
         - When you are a writer of the project, apply the message and switch on *Add to the

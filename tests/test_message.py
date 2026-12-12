@@ -77,7 +77,7 @@ def test_the_tabs_of_editing(client, github, project, bob):
     page = client.get("/projects/icalendar/pull-requests/sync/").content.decode()
     tabs = page.split("data-sync-tabs")[1].split("</ul>")[0]
     assert tabs.index("Current Message") < tabs.index("Edit") < tabs.index("Preview")
-    assert tabs.index("Preview") < tabs.index("Status Label") < tabs.index("Synchronization")
+    assert tabs.index("Preview") < tabs.index("Status Label") < tabs.index("Scope")
     assert 'data-tab-group="edit"' in tabs  # Edit and Preview belong together
     assert "data-no-message" in page
     edit = client.get(EDIT).content.decode()

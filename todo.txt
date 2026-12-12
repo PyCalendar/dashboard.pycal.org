@@ -840,10 +840,12 @@ community: where to start, what waits for a review, who contributes.
       below the pull requests (pull-requests/filters/, pull-requests/steps/, pull-requests/sync/), those from
       before redirect permanently (also filters.json to pull-requests/filters.json); PR Sync keeps its own row of
       tabs below as a third row
-- [ ] The person: the descriptions of the step labels on GitHub keep the link steps/?step_id=, which redirects:
+- [x] The person: the descriptions of the step labels on GitHub keep the link steps/?step_id=, which redirects:
       a new link would change the description of every step label on GitHub at the next update. Change them?
-- [ ] The person: the tab Synchronization of the pull requests has a tab Synchronization of its own (the scope
-      of the message, for writers): rename that one, such as to Scope?
+      Yes, they link to pull-requests/steps/?step_id= without a redirect (the next update changes the labels)
+- [x] The person: the tab Synchronization of the pull requests has a tab Synchronization of its own (the scope
+      of the message, for writers): rename that one, such as to Scope? Yes: Scope
+- [x] Answer: COLUMNS_RATE is in .env.example (with its description) and in docs/reference/settings.rst
 - [x] The overview of a project (such as /projects/icalendar/): the tiles of open issues, open pull requests and
       repositories have no thick border on top anymore, only the thin one around them
 - [x] Answer: nginx serves the static files already (location /static/, 7 days of cache): /static/style.css answered

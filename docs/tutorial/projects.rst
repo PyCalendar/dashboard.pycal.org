@@ -412,8 +412,8 @@ to the left come first.
 
 The address of a step is ``pull-requests/steps/?step_id=<id>``, such as
 ``/projects/icalendar/pull-requests/steps/?step_id=7``: the id stays when the steps move.
-The addresses from before Steps was a tab of the pull requests, such as
-``/projects/icalendar/steps/?step_id=7`` in the description of a step label,
+The descriptions of the step labels on GitHub link there. The addresses from before
+Steps was a tab of the pull requests, such as ``/projects/icalendar/steps/?step_id=7``,
 lead there, as those of *Filters* and *PR Sync* lead to their tabs. For an
 id that the project does not have, such as of a step that was removed, the page says so
 and shows the steps it has.
@@ -800,8 +800,8 @@ PR Sync
 
 The tab *Pull requests → Synchronization*, right of *Steps*, is the PR Sync. It has the tabs *Current Message*, *Edit* and
 *Preview* side by side, as they belong together, *Status Label*, the step labels,
-see :ref:`status-labels`, and *Synchronization*. *Edit*, *Preview* and
-*Synchronization* are for writers and owners.
+see :ref:`status-labels`, and *Scope*. *Edit*, *Preview* and
+*Scope* are for writers and owners.
 
 The message of the project is the Status Message: the GitHub App writes it as a
 comment on pull requests, and updates the comment whenever the message or the
@@ -845,7 +845,7 @@ the other one. When the edited message is the
 current one, the button says **✓ Applied**, in green. While they differ, the
 other tabs say so, with **Continue editing**.
 
-**Synchronization** has the *Pull request selection*: which pull requests get
+**Scope** has the *Pull request selection*: which pull requests get
 the message, and with it the step labels. Its *Options*:
 
 - *Add to these pull requests:* the pull requests of the numbers in the field,
@@ -881,7 +881,7 @@ message* on the *Current Message* leads to the page
 nobody gets lost on the way:
 
 - Before signing in, it shows the text that the writers chose on
-  *Synchronization*, by default *Log in to enable the Pull Request Messages on
+  *Scope*, by default *Log in to enable the Pull Request Messages on
   these repositories:*, the repositories as text, such as
   *github.com/collective/icalendar*, and **Sign in with GitHub**, which comes
   back to the page.

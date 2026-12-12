@@ -1,0 +1,1 @@
+The tab of PR Sync that chooses which pull requests get the message is called *Scope*, no longer *Synchronization* like the tab of the pull requests that holds it. The descriptions of the step labels on GitHub link to the steps at their new address, ``pull-requests/steps/?step_id=``, without a redirect: the next update of a repository changes them.

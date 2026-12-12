@@ -19,7 +19,7 @@ class MessageSignup:
 
     It is open while the project has an applied message whose scope has the open pull requests
     of people (``to_authors``). Signing up adds the GitHub handle of the person to the
-    ``authors`` of the message, as the writers do on the page *Synchronization*; switching it
+    ``authors`` of the message, as the writers do on the page *Scope*; switching it
     off takes it out. Whoever sees the project may sign up, for their own pull requests only.
 
     Attributes:

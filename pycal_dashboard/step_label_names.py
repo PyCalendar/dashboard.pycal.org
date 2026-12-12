@@ -84,11 +84,9 @@ def description(step: PullRequestStep) -> str:
         step: The step.
 
     Returns:
-        Such as ``Created by dashboard.pycal.org: https://.../steps/?step_id=7``; the link alone
-        when both do not fit into 100 characters.
+        Such as ``Created by dashboard.pycal.org: https://.../pull-requests/steps/?step_id=7``;
+        the link alone when both do not fit into 100 characters.
     """
-    # the address before Steps was a tab of the pull requests, which redirects: a new address
-    # would change the description of every label of a step on GitHub at the next update
-    url = f"{settings.SITE_URL}{step.project.path('steps/')}?step_id={step.pk}"
+    url = f"{settings.SITE_URL}{step.project.path('pull-requests/steps/')}?step_id={step.pk}"
     text = f"Created by {settings.SITE_NAME}: {url}"
     return text if len(text) <= MAX_DESCRIPTION else url[:MAX_DESCRIPTION]

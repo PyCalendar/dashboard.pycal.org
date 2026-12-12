@@ -311,7 +311,8 @@ MOVED_TABS = {
 def project_tab_moved(request: HttpRequest, slug: str, tab: str, rest: str = ""):
     """An address of Filters, Steps or PR Sync from before they were tabs of the pull requests.
 
-    The labels of the steps on GitHub and the comments of the message link to such addresses.
+    Links from before lead there, such as in the descriptions of step labels on GitHub until the
+    next update changes them.
 
     Parameters:
         request: The request.

@@ -87,7 +87,7 @@ def test_the_overview_and_the_settings_have_no_second_row_of_the_pull_requests(
     ],
 )
 def test_the_addresses_from_before_lead_to_the_tabs(client, project, before, now):
-    """The labels of the steps on GitHub link to steps/?step_id= and stay as they are."""
+    """Such as the descriptions of step labels on GitHub until the next update changes them."""
     answer = client.get(f"/projects/icalendar/{before}")
     assert answer.status_code == 301
     assert answer["Location"] == f"/projects/icalendar/{now}"
@@ -100,10 +100,10 @@ def test_the_json_of_the_filters_from_before_leads_to_the_json_now(client, proje
     assert client.get(answer["Location"]).json()["filters"] == []
 
 
-def test_the_labels_of_the_steps_keep_their_link(project):
-    """A new address would change the description of every label of a step on GitHub."""
+def test_the_labels_of_the_steps_link_to_the_step_without_a_redirect(project):
+    """The description of a label of a step on GitHub, which the next update changes."""
     from pycal_dashboard.models import PullRequestStep
     from pycal_dashboard.step_label_names import description
 
     step = PullRequestStep(project=project, pk=7)
-    assert description(step).endswith("/projects/icalendar/steps/?step_id=7")
+    assert description(step).endswith("/projects/icalendar/pull-requests/steps/?step_id=7")

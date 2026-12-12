@@ -88,9 +88,9 @@ def test_automatic_creates_the_labels_and_puts_them_on(github, project, settings
     conflicts, review = PullRequestStep.objects.order_by("position")
     label = repository_label(github, "Conflicts")
     assert label["color"] == "fecaca"
+    # the link alone: with "Created by Dashboard: " it is longer than GitHub allows (100)
     assert label["description"] == (
-        "Created by Dashboard: "
-        f"https://dashboard.example.org/projects/icalendar/steps/?step_id={conflicts.pk}"
+        f"https://dashboard.example.org/projects/icalendar/pull-requests/steps/?step_id={conflicts.pk}"
     )
     assert repository_label(github, "Review")["color"] == "ededed"  # no color: gray
     assert description(review).endswith(f"?step_id={review.pk}")

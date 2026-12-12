@@ -1,6 +1,6 @@
 {% extends "pycal_dashboard/base.html" %}
 {% load i18n static help %}
-{% block title %}{% translate "Synchronization" %} · {{ project.name }} · {{ site_name }}{% endblock %}
+{% block title %}{% translate "Scope" %} · {% translate "Synchronization" %} · {{ project.name }} · {{ site_name }}{% endblock %}
 {% block head %}<script src="{% static 'message.js' %}" defer></script><script src="{% static 'person-complete.js' %}" defer></script>{% endblock %}
 {% block main %}
 {% include "pycal_dashboard/_project_tabs.html" %}
