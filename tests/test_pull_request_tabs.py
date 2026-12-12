@@ -107,3 +107,15 @@ def test_the_labels_of_the_steps_link_to_the_step_without_a_redirect(project):
 
     step = PullRequestStep(project=project, pk=7)
     assert description(step).endswith("/projects/icalendar/pull-requests/steps/?step_id=7")
+
+
+@pytest.mark.parametrize(
+    ("language", "scope"), [("en", "Scope"), ("de", "Umfang"), ("es", "Alcance")]
+)
+def test_the_tab_scope_of_the_synchronization_is_translated(client, project, bob, language, scope):
+    client.force_login(bob)
+    page = client.get(
+        "/projects/icalendar/pull-requests/sync/", HTTP_ACCEPT_LANGUAGE=language
+    ).content.decode()
+    tabs = page.split("data-sync-tabs>")[1].split("</ul>")[0]
+    assert f">{scope}</a>" in tabs

@@ -853,3 +853,4 @@ community: where to start, what waits for a review, who contributes.
 - [x] CI: the Docker test passed (healthy; the columns limit refused 14 of 20), but the scan of Trivy failed since
       006269b on a critical vulnerability of Django 5.2.19 (CVE-2026-132092): nothing was pushed or deployed.
       Django 5.2.20 fixes it
+- [x] The person: translate Scope? Yes: Umfang (German) and Alcance (Spanish), as "the scope" in the texts before

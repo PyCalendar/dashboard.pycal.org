@@ -2435,7 +2435,7 @@ msgid "Status Label"
 msgstr "Etiqueta de estado"
 
 msgid "Scope"
-msgstr ""
+msgstr "Alcance"
 
 msgid ""
 "The edited message is not applied yet: the pull requests still get the "
