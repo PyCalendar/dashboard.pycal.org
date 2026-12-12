@@ -9,6 +9,15 @@ Changelog
 
 .. towncrier release notes start
 
+0.33.0 (2026-12-12)
+-------------------
+
+New features
+~~~~~~~~~~~~
+
+- The new setting ``GITHUB_TOKEN`` reads the repositories without the GitHub App with a token, such as a fine-grained token for public repositories: GitHub then allows far more than 60 requests an hour, and the site also reads the checks, reviews and conflicts of their pull requests. Projects can analyse public repositories without installing the app on them. A refused token shows its own error.
+
+
 0.32.1 (2026-12-12)
 -------------------
 
