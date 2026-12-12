@@ -9,6 +9,21 @@ Changelog
 
 .. towncrier release notes start
 
+0.31.0 (2026-12-12)
+-------------------
+
+New features
+~~~~~~~~~~~~
+
+- The tab *Pull requests* of a project has a second row of tabs, as the settings: *List*, the table of pull requests, *Filters*, *Steps* and *Synchronization*, the PR Sync, which left the top row of tabs. Their addresses lie below the pull requests, such as ``/projects/<project>/pull-requests/steps/``; the addresses from before, also the JSON of the filters, lead there.
+
+
+Bug fixes
+~~~~~~~~~
+
+- The tiles of open issues, open pull requests and repositories on the overview of a project have a thin border, without the thick colored line on top.
+
+
 0.30.2 (2026-12-12)
 -------------------
 
