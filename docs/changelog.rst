@@ -9,6 +9,15 @@ Changelog
 
 .. towncrier release notes start
 
+0.34.0 (2026-12-12)
+-------------------
+
+New features
+~~~~~~~~~~~~
+
+- The hourly update reads the repositories whose last update failed again, such as when GitHub limited the requests, instead of waiting a day; with ``GITHUB_TOKEN`` it reads the repositories without the GitHub App in detail at once.
+
+
 0.33.0 (2026-12-12)
 -------------------
 
