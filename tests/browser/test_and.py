@@ -12,7 +12,10 @@ CONFLICT = "branch~applies~conflict"
 
 
 def open_page(page, site, *columns):
-    page.goto(f"{site}/projects/icalendar/filters/save/?" + "&".join(f"col={c}" for c in columns))
+    page.goto(
+        f"{site}/projects/icalendar/pull-requests/filters/save/?"
+        + "&".join(f"col={c}" for c in columns)
+    )
     return page.locator("tbody[data-section='checks']")
 
 

@@ -229,19 +229,19 @@ ACTIONS = {
     "save a filter": (
         "write",
         lambda c, w: c.post(
-            w.path + "filters/save/",
+            w.path + "pull-requests/filters/save/",
             {"col": ["status~applies~merged"], "on": "0", "name": "Merged", "save": "new"},
         ),
         lambda w: w.project.filters.filter(name="Merged").exists(),
     ),
     "edit a step": (
         "write",
-        lambda c, w: c.post(w.path + f"steps/{w.step.pk}/edit/", {"name": "Renamed"}),
+        lambda c, w: c.post(w.path + f"pull-requests/steps/{w.step.pk}/edit/", {"name": "Renamed"}),
         lambda w: PullRequestStep.objects.get(pk=w.step.pk).name == "Renamed",
     ),
     "remove a step": (
         "write",
-        lambda c, w: c.post(w.path + f"steps/{w.step.pk}/remove/"),
+        lambda c, w: c.post(w.path + f"pull-requests/steps/{w.step.pk}/remove/"),
         lambda w: not PullRequestStep.objects.filter(pk=w.step.pk).exists(),
     ),
     "skip a step of a pull request": (
@@ -281,20 +281,20 @@ ACTIONS = {
     ),
     "switch the step labels on": (
         "write",
-        lambda c, w: c.post(w.path + "sync/labels/", {"step_labels": "sync"}),
+        lambda c, w: c.post(w.path + "pull-requests/sync/labels/", {"step_labels": "sync"}),
         lambda w: Project.objects.get(pk=w.project.pk).step_labels == "sync",
     ),
     "switch the step labels off, which deletes them": (
         "owner",
         lambda c, w: (
             Project.objects.filter(pk=w.project.pk).update(step_labels="sync"),
-            c.post(w.path + "sync/labels/", {"step_labels": "off"}),
+            c.post(w.path + "pull-requests/sync/labels/", {"step_labels": "off"}),
         )[1],
         lambda w: Project.objects.get(pk=w.project.pk).step_labels == "off",
     ),
     "edit the message": (
         "write",
-        lambda c, w: c.get(w.path + "message/edit/"),
+        lambda c, w: c.get(w.path + "pull-requests/sync/edit/"),
         lambda w: True,
     ),
     "propose GitHub handles in the project": (
@@ -306,14 +306,15 @@ ACTIONS = {
         "visitor",
         lambda c, w: (
             PullRequestMessage.objects.create(project=w.project, template="Hi", to_authors=True),
-            c.post(w.path + "message/scope/new/user/", {"enabled": "on"}),
+            c.post(w.path + "pull-requests/sync/scope/new/user/", {"enabled": "on"}),
         )[1],
         lambda w: PullRequestMessage.objects.get(project=w.project).authors in (["alice"], ["bob"]),
     ),
     "sync the open pull requests of authors": (
         "write",
         lambda c, w: c.post(
-            w.path + "message/scope/", {"to_authors": "on", "authors": "octocat", "save": "yes"}
+            w.path + "pull-requests/sync/scope/",
+            {"to_authors": "on", "authors": "octocat", "save": "yes"},
         ),
         lambda w: PullRequestMessage.objects.get(project=w.project).authors == ["octocat"],
     ),

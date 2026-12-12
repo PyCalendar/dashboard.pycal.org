@@ -108,11 +108,11 @@ def test_a_closed_pull_request_is_not_watched(github, project, step):
 
 def test_the_editor_keeps_the_labels(client, project, step, bob):
     client.force_login(bob)
-    page = client.get(f"/projects/icalendar/steps/?step={step.pk}").content.decode()
+    page = client.get(f"/projects/icalendar/pull-requests/steps/?step={step.pk}").content.decode()
     assert 'name="complete_add"' in page and 'value="conflict solved"' in page  # saved before
     assert 'name="enter_add"' in page and 'name="enter_remove"' in page
     client.post(
-        f"/projects/icalendar/steps/{step.pk}/edit/",
+        f"/projects/icalendar/pull-requests/steps/{step.pk}/edit/",
         {
             "name": "Conflicts",
             "actions_form": "1",
@@ -127,9 +127,9 @@ def test_the_editor_keeps_the_labels(client, project, step, bob):
         "enter": {"add": ["conflict"], "remove": []},
         "complete": {"add": ["ready"], "remove": ["conflict", "needs rebase"]},
     }
-    page = client.get(f"/projects/icalendar/steps/?step={step.pk}").content.decode()
+    page = client.get(f"/projects/icalendar/pull-requests/steps/?step={step.pk}").content.decode()
     assert 'value="conflict, needs rebase"' in page
-    client.post(f"/projects/icalendar/steps/{step.pk}/edit/", {"name": "C"}, **JSON)
+    client.post(f"/projects/icalendar/pull-requests/steps/{step.pk}/edit/", {"name": "C"}, **JSON)
     step.refresh_from_db()
     assert step.actions["complete"]["add"] == ["ready"]  # a form without the actions keeps them
 

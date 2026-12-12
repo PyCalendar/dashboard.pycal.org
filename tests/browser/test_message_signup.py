@@ -10,7 +10,7 @@ def test_an_author_signs_up_for_the_pr_message(page, site, github, bob, oauth):
 
     project = pull_request_project(github, bob)
     PullRequestMessage.objects.create(project=project, template="Hi {pr_title}", to_authors=True)
-    page.goto(f"{site}/projects/icalendar/message/")
+    page.goto(f"{site}/projects/icalendar/pull-requests/sync/")
     scope = page.locator("[data-signup-link]")
     expect(page.get_by_role("heading", name="Pull Requests with a status message")).to_be_visible()
     scope.get_by_role("link", name="Sign up").click()

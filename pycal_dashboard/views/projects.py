@@ -271,8 +271,8 @@ PAGES |= {
     "collaborators": "settings/collaborators/",
 }
 PAGES["pull-requests"] = "pull-requests/"
-PAGES["filters"] = "filters/"
-PAGES["steps"] = "steps/"
+PAGES["filters"] = "pull-requests/filters/"
+PAGES["steps"] = "pull-requests/steps/"
 PAGES["people"] = "settings/collaborators/"  # the tab before it was called Collaborators
 
 
@@ -296,6 +296,38 @@ def project_moved(request: HttpRequest, slug: str, name: str = "", page: str = "
         raise ProjectNotFound(slug)
     query = request.META.get("QUERY_STRING", "")
     target = access.project.path(PAGES[page]) + (f"?{query}" if query else "")
+    return HttpResponsePermanentRedirect(target)
+
+
+# the tabs that are tabs of the pull requests now, by their addresses before
+MOVED_TABS = {
+    "filters": "pull-requests/filters/",
+    "steps": "pull-requests/steps/",
+    "message": "pull-requests/sync/",
+    "sync": "pull-requests/sync/",
+}
+
+
+def project_tab_moved(request: HttpRequest, slug: str, tab: str, rest: str = ""):
+    """An address of Filters, Steps or PR Sync from before they were tabs of the pull requests.
+
+    The labels of the steps on GitHub and the comments of the message link to such addresses.
+
+    Parameters:
+        request: The request.
+        slug: The project in the address.
+        tab: The tab before, a key of ``MOVED_TABS``.
+        rest: The address below the tab, such as ``edit/``.
+
+    Returns:
+        A permanent redirect to the same page below the pull requests, with its query.
+
+    Raises:
+        ProjectNotFound: The person sees no such project.
+    """
+    access = ProjectAccess.of(slug, request.user)
+    query = request.META.get("QUERY_STRING", "")
+    target = access.project.path(MOVED_TABS[tab] + rest) + (f"?{query}" if query else "")
     return HttpResponsePermanentRedirect(target)
 
 

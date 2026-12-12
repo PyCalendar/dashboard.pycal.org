@@ -34,8 +34,8 @@ Every public page has its information as JSON at the address of the page with
        ``repository``, ``number``, ``title``, ``url``, ``author``, ``status``,
        times and ``conditions``, whether each column applies (``null`` while
        not known)
-   * - ``/projects/<slug>/filters/``
-     - ``/projects/<slug>/filters.json``: the saved filters of a public project:
+   * - ``/projects/<slug>/pull-requests/filters/``
+     - ``/projects/<slug>/pull-requests/filters.json``: the saved filters of a public project:
        each with its ``name``, ``description``, ``columns`` (those joined by
        AND start with its number, such as ``and1~status~applies~open``, see
        :ref:`and-conditions`, and the NOT of a condition with ``not~``), ``count`` of pull requests and the address of its

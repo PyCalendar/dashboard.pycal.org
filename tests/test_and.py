@@ -18,7 +18,7 @@ pytestmark = pytest.mark.django_db
 LABEL = "labels~applies~present~needs review"
 OPEN = "status~applies~open"
 CONFLICT = "branch~applies~conflict"
-SAVE = "/projects/icalendar/filters/save/"
+SAVE = "/projects/icalendar/pull-requests/filters/save/"
 
 
 def titles(project, values: list[str]) -> set[str]:  # noqa: F811
@@ -149,13 +149,13 @@ def test_saving_keeps_the_and(client, project, bob):  # noqa: F811
     assert saved.columns == [f"and1~{LABEL}".replace("applies", "all"), OPEN, f"and1~{CONFLICT}"]
     page = client.get(SAVE + f"?saved={saved.pk}&" + "&".join(f"col={c}" for c in saved.columns))
     assert "data-and-head" in page.content.decode()
-    listed = client.get("/projects/icalendar/filters/").content.decode()
+    listed = client.get("/projects/icalendar/pull-requests/filters/").content.decode()
     assert listed.count('<span class="and-chip">AND</span>') == 0  # one of them is off
     client.post(
         SAVE,
         {"name": "Both", "col": three, "on": ["0", "1", "2"], "saved": saved.pk, "save": "this"},
     )
-    listed = client.get("/projects/icalendar/filters/").content.decode()
+    listed = client.get("/projects/icalendar/pull-requests/filters/").content.decode()
     assert listed.count('<span class="and-chip">AND</span>') == 1  # before the second of it
 
 
@@ -211,11 +211,11 @@ def test_an_and_is_one_quality_check_of_the_step(client, project, step, bob):  #
     assert data["steps"][0]["tasks"][0]["condition"] == f"{LABEL}&{OPEN}"
     # the page of the step: one condition, its summary and description edited as one
     client.force_login(bob)
-    steps = client.get(f"/projects/icalendar/steps/?step={step.pk}").content.decode()
+    steps = client.get(f"/projects/icalendar/pull-requests/steps/?step={step.pk}").content.decode()
     assert steps.count("data-step-condition=") == 2
     assert f'name="value-0" value="{LABEL}&amp;{OPEN}"' in steps
     client.post(
-        f"/projects/icalendar/steps/{step.pk}/edit/",
+        f"/projects/icalendar/pull-requests/steps/{step.pk}/edit/",
         {
             "name": "Review",
             "value-0": f"{LABEL}&{OPEN}",

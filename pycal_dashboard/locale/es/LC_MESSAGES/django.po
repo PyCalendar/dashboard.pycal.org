@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-27 10:37+0000\n"
+"POT-Creation-Date: 2026-12-12 13:23+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1607,8 +1607,8 @@ msgstr "Pull requests"
 msgid "Filters"
 msgstr "Filtros"
 
-msgid "PR Sync"
-msgstr "PR Sync"
+msgid "Synchronization"
+msgstr "Sincronización"
 
 msgid "Display"
 msgstr "Mostrar"
@@ -2425,14 +2425,14 @@ msgstr ""
 msgid "With an example pull request."
 msgstr "Con un pull request de ejemplo."
 
+msgid "PR Sync"
+msgstr "PR Sync"
+
 msgid "Current Message"
 msgstr "Mensaje actual"
 
 msgid "Status Label"
 msgstr "Etiqueta de estado"
-
-msgid "Synchronization"
-msgstr "Sincronización"
 
 msgid ""
 "The edited message is not applied yet: the pull requests still get the "

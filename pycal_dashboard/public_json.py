@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from django.contrib.auth.models import AnonymousUser
-from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.http import HttpRequest, HttpResponse, HttpResponsePermanentRedirect, JsonResponse
 from django.urls import Resolver404, resolve
 
 # the pages that have JSON: those that are public
@@ -25,6 +25,8 @@ JSON_PAGES = {
     "project_filters",
     "project_pull_request",
 }
+# the addresses from before that lead to a page now: their JSON leads to the JSON of the page
+MOVED = "project_moved"
 CORS = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
@@ -68,6 +70,29 @@ def json_address(page: str) -> str:
     return "/index.json" if page == "/" else page.rstrip("/") + ".json"
 
 
+def moved_json_address(location: str) -> str:
+    """The address of the JSON of the page that an address from before leads to.
+
+    Parameters:
+        location: The address of the page, with its query, such as of a permanent redirect.
+
+    Returns:
+        The address of its JSON with the query; "" for a page without JSON or of another site.
+
+    Examples:
+        >>> moved_json_address("/about/?x=1"), moved_json_address("/account/")
+        ('/about.json?x=1', '')
+    """
+    path, _, query = location.partition("?")
+    try:
+        known = path.startswith("/") and resolve(path).url_name in JSON_PAGES
+    except Resolver404:
+        known = False
+    if not known:
+        return ""
+    return json_address(path) + (f"?{query}" if query else "")
+
+
 class PublicJsonMiddleware:
     """Answer ``<page>.json`` with the public information of the page, readable by any site."""
 
@@ -99,7 +124,7 @@ class PublicJsonMiddleware:
             return self.cors(self.get_response(request))
         page = page_address(path)
         try:
-            known = resolve(page).url_name in JSON_PAGES
+            known = resolve(page).url_name in JSON_PAGES | {MOVED}
         except Resolver404:
             known = False
         if not known:
@@ -157,6 +182,11 @@ class PublicJsonMiddleware:
         """
         if response.get("Content-Type", "").startswith("application/json"):
             return response
+        moved = (
+            moved_json_address(response.get("Location", "")) if response.status_code == 301 else ""
+        )
+        if moved:
+            return HttpResponsePermanentRedirect(moved)
         if 300 <= response.status_code < 400:
             return self.failure(404, "NotPublic", "This page needs a sign-in: it has no JSON.")
         return self.failure(

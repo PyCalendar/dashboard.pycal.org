@@ -1,0 +1,6 @@
+{% load i18n %}<nav aria-label="{% translate "Pull requests" %}"><ul class="tabs sync-tabs pull-requests-tabs" data-pull-requests-tabs>
+  <li><a href="{% url 'project_pull_requests' project.slug %}"{% if tab == "pull-requests" %} aria-current="page"{% endif %}>{% translate "List" %}</a></li>
+  <li><a href="{% url 'project_filters' project.slug %}"{% if tab == "filters" %} aria-current="page"{% endif %}>{% translate "Filters" %}</a></li>
+  <li><a href="{% url 'project_steps' project.slug %}"{% if tab == "steps" %} aria-current="page"{% endif %}>{% translate "Steps" %}</a></li>
+  <li><a href="{% url 'project_message' project.slug %}"{% if tab == "message" %} aria-current="page"{% endif %}>{% translate "Synchronization" %}</a></li>
+</ul></nav>

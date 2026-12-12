@@ -34,7 +34,7 @@ def test_pr_sync_on(project):  # noqa: F811
     evidence = column.evidence(pull("Ready"), scope, project)
     assert evidence[0].url.endswith("/pull/1#issuecomment-99")
     other = column.evidence(pull("Conflict"), scope, project)
-    assert other[0].url == "/projects/icalendar/message/"
+    assert other[0].url == "/projects/icalendar/pull-requests/sync/"
 
 
 def test_a_skipped_step(project, filters, bob):  # noqa: F811

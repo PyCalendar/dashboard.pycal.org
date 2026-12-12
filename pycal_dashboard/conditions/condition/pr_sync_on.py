@@ -58,4 +58,6 @@ class PrSyncOn(DashboardCondition):
         if comment is not None:
             url = f"{issue.url}#issuecomment-{comment.github_id}"
             return [Evidence(gettext("PR Status Message on GitHub"), url)]
-        return [Evidence(gettext("The PR Sync of the project"), project.path("message/"))]
+        return [
+            Evidence(gettext("The PR Sync of the project"), project.path("pull-requests/sync/"))
+        ]

@@ -46,7 +46,7 @@ def update(project):
     assert RepositoryUpdate(project.repositories.get()).run()
 
 
-EDIT = "/projects/icalendar/message/edit/"
+EDIT = "/projects/icalendar/pull-requests/sync/edit/"
 
 
 def save(client, template="Hi {author_handle}: {step_name}\n\n{tasks_all}", **fields):
@@ -55,24 +55,26 @@ def save(client, template="Hi {author_handle}: {step_name}\n\n{tasks_all}", **fi
     if answer.status_code != 302:
         return answer
     assert answer["Location"] == EDIT
-    client.post("/projects/icalendar/message/scope/", {"listed": "", "save": "yes"} | fields)
+    client.post(
+        "/projects/icalendar/pull-requests/sync/scope/", {"listed": "", "save": "yes"} | fields
+    )
     return client.post(EDIT, {"apply": "yes"})
 
 
 def test_the_tab_is_public_and_off_by_default(client, project):
-    page = client.get("/projects/icalendar/message/").content.decode()
-    tabs = page.split('<ul class="tabs">')[1].split("</ul>")[0]
-    assert tabs.index("Steps") < tabs.index("PR Sync")
+    page = client.get("/projects/icalendar/pull-requests/sync/").content.decode()
+    tabs = page.split("data-pull-requests-tabs>")[1].split("</ul>")[0]
+    assert tabs.index("Steps") < tabs.index("Synchronization")
     assert "data-no-message" in page and "data-edit-message" not in page  # visitors
     assert "data-message-flow" not in page
     assert not PullRequestMessage.objects.exists()
-    assert client.get("/projects/icalendar/message/edit/").status_code in (302, 403, 404)
+    assert client.get("/projects/icalendar/pull-requests/sync/edit/").status_code in (302, 403, 404)
 
 
 def test_the_tabs_of_editing(client, github, project, bob):
     """Current Message, Edit and Preview together, Status Label and Scope."""
     client.force_login(bob)
-    page = client.get("/projects/icalendar/message/").content.decode()
+    page = client.get("/projects/icalendar/pull-requests/sync/").content.decode()
     tabs = page.split("data-sync-tabs")[1].split("</ul>")[0]
     assert tabs.index("Current Message") < tabs.index("Edit") < tabs.index("Preview")
     assert tabs.index("Preview") < tabs.index("Status Label") < tabs.index("Synchronization")
@@ -80,13 +82,13 @@ def test_the_tabs_of_editing(client, github, project, bob):
     assert "data-no-message" in page
     edit = client.get(EDIT).content.decode()
     assert "{tasks_all}" in edit and 'data-variable="{tasks_todo}"' in edit  # the default
-    assert 'data-markdown-preview="/projects/icalendar/message/preview/"' in edit
+    assert 'data-markdown-preview="/projects/icalendar/pull-requests/sync/preview/"' in edit
     assert "message-edit.js" in edit and "data-apply" in edit and "data-save-draft" in edit
     assert (
         "data-to-preview" in edit
         and "Apply the edited message and synchronise it with 0 pull" in edit
     )
-    review = client.get("/projects/icalendar/message/review/").content.decode()
+    review = client.get("/projects/icalendar/pull-requests/sync/review/").content.decode()
     assert "data-to-edit" in review and "data-to-preview" not in review
 
 
@@ -103,24 +105,27 @@ def test_the_edited_message_is_saved_and_applied_later(client, github, project, 
     client.force_login(bob)  # a new session: the edited message is still there
     edit = client.get(EDIT).content.decode()
     assert ">**{pr_title}** {tasks_todo}</textarea>" in edit
-    review = client.get("/projects/icalendar/message/review/").content.decode()
+    review = client.get("/projects/icalendar/pull-requests/sync/review/").content.decode()
     assert "<strong>" in review and "data-example-label" in review and "data-apply" in review
-    scope = client.get("/projects/icalendar/message/scope/").content.decode()
+    scope = client.get("/projects/icalendar/pull-requests/sync/scope/").content.decode()
     assert "data-not-applied" in scope and "Continue editing" in scope  # the notice
     assert (
         ">Keep 0 pull requests synchronized<" in scope
         and 'name="to_listed" value="on" checked' in scope
     )
-    assert "data-no-message" in client.get("/projects/icalendar/message/").content.decode()
+    assert (
+        "data-no-message" in client.get("/projects/icalendar/pull-requests/sync/").content.decode()
+    )
     client.post(
-        "/projects/icalendar/message/scope/", {"listed": "", "to_open": "on", "save": "yes"}
+        "/projects/icalendar/pull-requests/sync/scope/",
+        {"listed": "", "to_open": "on", "save": "yes"},
     )
     assert github.comments == {} and PullRequestMessage.objects.get().template == ""
     answer = client.post(EDIT, {"apply": "yes"})
-    assert answer["Location"] == "/projects/icalendar/message/"
+    assert answer["Location"] == "/projects/icalendar/pull-requests/sync/"
     message.refresh_from_db()
     assert (message.template, message.draft) == ("**{pr_title}** {tasks_todo}", None)
-    page = client.get("/projects/icalendar/message/").content.decode()
+    page = client.get("/projects/icalendar/pull-requests/sync/").content.decode()
     assert (
         "<strong>" in page and "All open pull requests" in page and "data-not-applied" not in page
     )
@@ -138,44 +143,58 @@ def test_the_edited_message_is_saved_and_applied_later(client, github, project, 
     assert "data-applied data-apply-text" not in client.get(EDIT).content.decode()
     assert PullRequestMessage.objects.get().template == "**{pr_title}** {tasks_todo}"  # in use
     client.post(EDIT, {"template": "**{pr_title}** {tasks_todo}"})  # back as it was
-    assert "data-not-applied" not in client.get("/projects/icalendar/message/").content.decode()
+    assert (
+        "data-not-applied"
+        not in client.get("/projects/icalendar/pull-requests/sync/").content.decode()
+    )
 
 
 def test_the_review_steps_through_the_examples(client, project, bob):
     """From no task done to all of them; a pull request by its number; edit its step."""
     client.force_login(bob)
-    client.post("/projects/icalendar/message/edit/", {"template": "{pr_title}: {tasks_todo}"})
-    first = client.get("/projects/icalendar/message/review/").content.decode()
+    client.post(
+        "/projects/icalendar/pull-requests/sync/edit/", {"template": "{pr_title}: {tasks_todo}"}
+    )
+    first = client.get("/projects/icalendar/pull-requests/sync/review/").content.decode()
     assert "Example 1 of 2: Review, 0 of 1 quality checks done" in first  # Ready: to review
     assert "Ready: " in first and "data-edit-step-of-example" in first
-    second = client.get("/projects/icalendar/message/review/?example=1").content.decode()
+    second = client.get("/projects/icalendar/pull-requests/sync/review/?example=1").content.decode()
     assert "Example 2 of 2: outside of the steps, 1 of 1 quality checks done" in second
     assert "Nothing to do." in second
     assert 'href="?example=2" data-example-step="1" ' in second and 'aria-disabled="true"' in second
-    chosen = client.get("/projects/icalendar/message/review/?pull=2").content.decode()
+    chosen = client.get("/projects/icalendar/pull-requests/sync/review/?pull=2").content.decode()
     assert "Conflict: " in chosen
-    missing = client.get("/projects/icalendar/message/review/?pull=99").content.decode()
+    missing = client.get("/projects/icalendar/pull-requests/sync/review/?pull=99").content.decode()
     assert "The project has no pull request 99." in missing
-    markdown = client.get("/projects/icalendar/message/review/?view=markdown").content.decode()
+    markdown = client.get(
+        "/projects/icalendar/pull-requests/sync/review/?view=markdown"
+    ).content.decode()
     assert "data-message-markdown" in markdown
     step = PullRequestStep.objects.get()
     edit_step = first.split("data-edit-step-of-example")[0].rsplit('href="', 1)[1]
-    assert edit_step.startswith(f"/projects/icalendar/steps/?step={step.pk}&amp;back=")
+    assert edit_step.startswith(
+        f"/projects/icalendar/pull-requests/steps/?step={step.pk}&amp;back="
+    )
     page = client.get(edit_step.replace("&amp;", "&")).content.decode()
-    assert "data-back-to-review" in page and 'href="/projects/icalendar/message/review/?' in page
+    assert (
+        "data-back-to-review" in page
+        and 'href="/projects/icalendar/pull-requests/sync/review/?' in page
+    )
 
 
 def test_the_steps_go_back_to_this_site_only(client, project, bob):
     client.force_login(bob)
     step = PullRequestStep.objects.get()
-    page = client.get(f"/projects/icalendar/steps/?step={step.pk}&back=https://evil.example/")
+    page = client.get(
+        f"/projects/icalendar/pull-requests/steps/?step={step.pk}&back=https://evil.example/"
+    )
     assert "data-back-to-review" not in page.content.decode()
 
 
 def test_save_writes_the_message_on_the_listed_pull_requests(client, github, project, bob):
     client.force_login(bob)
     answer = save(client, to_listed="on", listed="1, #2 x")
-    assert answer["Location"] == "/projects/icalendar/message/"
+    assert answer["Location"] == "/projects/icalendar/pull-requests/sync/"
     message = PullRequestMessage.objects.get()
     assert message.listed == ["1", "2"]
     update(project)  # the background: the update and its receivers
@@ -251,12 +270,14 @@ def test_the_tasks_of_the_message(project):
 def test_the_count_and_the_preview_of_the_editor(client, project, bob):
     client.force_login(bob)
     found = client.post(
-        "/projects/icalendar/message/preview/", {"to_open": "on", "listed": ""}
+        "/projects/icalendar/pull-requests/sync/preview/", {"to_open": "on", "listed": ""}
     ).json()
     assert found == {"count": 2, "button": "Keep 2 pull requests synchronized"}
-    html = client.post("/projects/icalendar/message/preview/", {"text": "**{pr_title}**"})
+    html = client.post(
+        "/projects/icalendar/pull-requests/sync/preview/", {"text": "**{pr_title}**"}
+    )
     assert html.content.decode().startswith("<p><strong>")
-    counted = client.get("/projects/icalendar/message/scope/?count=1&to_open=on&listed=")
+    counted = client.get("/projects/icalendar/pull-requests/sync/scope/?count=1&to_open=on&listed=")
     assert ">Keep 2 pull requests synchronized<" in counted.content.decode()  # without JavaScript
     assert not PullRequestMessage.objects.exists()  # nothing is saved
 
@@ -264,7 +285,10 @@ def test_the_count_and_the_preview_of_the_editor(client, project, bob):
 def test_only_writers_save(client, project, alice):
     client.force_login(alice)
     assert save(client, to_open="on").status_code in (403, 404)
-    assert client.post("/projects/icalendar/message/preview/", {}).status_code in (403, 404)
+    assert client.post("/projects/icalendar/pull-requests/sync/preview/", {}).status_code in (
+        403,
+        404,
+    )
 
 
 def test_each_example_is_in_another_state(project):
@@ -315,18 +339,20 @@ def test_a_task_has_its_description_below_it(project):
 def test_visitors_step_through_the_stages(client, project):
     """Logged out, the saved message shows in every state of the steps, and for a number."""
     PullRequestMessage.objects.create(project=project, template="{pr_title}: {tasks_todo}")
-    first = client.get("/projects/icalendar/message/").content.decode()
+    first = client.get("/projects/icalendar/pull-requests/sync/").content.decode()
     assert (
         "Example 1 of 2: Review, 0 of 1 quality checks done" in first
         and "data-example-nav" in first
     )
     assert "Ready: " in first
-    second = client.get("/projects/icalendar/message/?example=1").content.decode()
+    second = client.get("/projects/icalendar/pull-requests/sync/?example=1").content.decode()
     assert "Example 2 of 2: outside of the steps, 1 of 1 quality checks done" in second
-    chosen = client.get("/projects/icalendar/message/?pull=2").content.decode()
+    chosen = client.get("/projects/icalendar/pull-requests/sync/?pull=2").content.decode()
     assert "Conflict: " in chosen
     assert "data-edit-step-of-example" not in first  # editing the steps is for writers
-    assert client.get("/projects/icalendar/message/review/").status_code == 302  # the draft
+    assert (
+        client.get("/projects/icalendar/pull-requests/sync/review/").status_code == 302
+    )  # the draft
 
 
 def test_the_tasks_are_numbered_with_the_emoji_of_their_state():
@@ -389,10 +415,10 @@ def test_the_open_pull_requests_of_authors(client, github, project, bob):
     github.add_issue(REPO, "Later", pull_request=True, user=MONALISA)  # #6, opened later
     update(project)
     assert {c["issue"] for c in github.comments.values()} == {f"{REPO}#4", f"{REPO}#6"}
-    page = client.get("/projects/icalendar/message/").content.decode()
+    page = client.get("/projects/icalendar/pull-requests/sync/").content.decode()
     summary = page.split("data-scope-authors>")[1].split("</li>")[0]
     assert "The open pull requests of" in summary and 'data-github-user="Monalisa"' in summary
-    scope = client.get("/projects/icalendar/message/scope/").content.decode()
+    scope = client.get("/projects/icalendar/pull-requests/sync/scope/").content.decode()
     assert 'name="authors" value="Monalisa"' in scope
     assert 'data-complete-people="/complete/people/?project=icalendar"' in scope
 
@@ -409,7 +435,9 @@ def test_the_open_pull_requests_of_authors(client, github, project, bob):
 )
 def test_the_count_of_authors(client, project, bob, fields, count):
     client.force_login(bob)
-    found = client.post("/projects/icalendar/message/preview/", {"listed": ""} | fields).json()
+    found = client.post(
+        "/projects/icalendar/pull-requests/sync/preview/", {"listed": ""} | fields
+    ).json()
     assert found["count"] == count
 
 
@@ -436,7 +464,7 @@ def test_the_preview_links_the_message_on_github(client, github, project, bob):
     save(client, to_listed="on", listed="1")
     update(project)
     comment = PullRequestComment.objects.get()
-    page = client.get("/projects/icalendar/message/?pull=1").content.decode()
+    page = client.get("/projects/icalendar/pull-requests/sync/?pull=1").content.decode()
     line = page.split("data-message-pull>")[1].split("</p>")[0]
     url = f"https://github.com/{REPO}/pull/1#issuecomment-{comment.github_id}"
     assert f'<a href="{url}" data-message-pull-link>{REPO}#1 <svg' in line
@@ -502,6 +530,6 @@ def test_preview_or_edit_comes_before_apply(client, project, bob):
     client.force_login(bob)
     edit = client.get(EDIT).content.decode().split("data-apply-form")[1]
     assert edit.index("data-to-preview") < edit.index("data-apply ")
-    review = client.get("/projects/icalendar/message/review/").content.decode()
+    review = client.get("/projects/icalendar/pull-requests/sync/review/").content.decode()
     review = review.split("data-apply-form")[1]
     assert review.index("data-to-edit") < review.index("data-apply ")

@@ -50,7 +50,7 @@ def test_every_column_can_be_inverted(project, value):  # noqa: F811
 def test_every_condition_on_the_page_of_saving_has_invert(client, project, bob):  # noqa: F811
     """Also those that are off, and those of Skip if, as on the page of a filter of icalendar."""
     client.force_login(bob)
-    address = "/projects/icalendar/filters/save/?" + "&".join(
+    address = "/projects/icalendar/pull-requests/filters/save/?" + "&".join(
         f"col={value.replace(' ', '+').replace('#', '%23')}" for value in COLUMNS
     )
     page = client.get(address).content.decode()
@@ -64,11 +64,15 @@ def test_invert_a_condition_that_is_off_or_of_skip_if(client, project, bob):  # 
     """The NOT of the condition: it stays off, or in Skip if, and is inverted back."""
     client.force_login(bob)
     data = {"name": "Review", "col": ["text~skip~title~contains~WIP", "ci~all~failing"]}
-    answer = client.post("/projects/icalendar/filters/save/", {**data, "on": ["0"], "invert": "0"})
+    answer = client.post(
+        "/projects/icalendar/pull-requests/filters/save/", {**data, "on": ["0"], "invert": "0"}
+    )
     page = answer.content.decode()
     assert 'value="not~text~skip~title~contains~WIP"' in page
     assert "PR title does not match: contains “WIP”" in page
-    answer = client.post("/projects/icalendar/filters/save/", {**data, "on": ["0"], "invert": "1"})
+    answer = client.post(
+        "/projects/icalendar/pull-requests/filters/save/", {**data, "on": ["0"], "invert": "1"}
+    )
     assert 'value="not~ci~all~failing"' in answer.content.decode()
     table = client.get(
         "/projects/icalendar/pull-requests/?col=not~ci~applies~failing&per_page=25"

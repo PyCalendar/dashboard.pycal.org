@@ -835,8 +835,15 @@ community: where to start, what waits for a review, who contributes.
       per second for all of them together, a burst of 5; 429 with docker/busy.html, which asks to try again or to
       sign in and comes back to the table after signing in); make docker-test checks it in the container
       (scripts/check_columns_limit.py: 14 of 20 refused, none with a session or without col=)
-- [ ] The pull requests get a second row of tabs, as the settings: List (the table as before), Filters, Steps and
-      Synchronization (the content of PR Sync), which leave the top row of tabs of a project
+- [x] The pull requests get a second row of tabs, as the settings: List (the table as before), Filters, Steps and
+      Synchronization (the content of PR Sync), which leave the top row of tabs of a project; their addresses lie
+      below the pull requests (pull-requests/filters/, pull-requests/steps/, pull-requests/sync/), those from
+      before redirect permanently (also filters.json to pull-requests/filters.json); PR Sync keeps its own row of
+      tabs below as a third row
+- [ ] The person: the descriptions of the step labels on GitHub keep the link steps/?step_id=, which redirects:
+      a new link would change the description of every step label on GitHub at the next update. Change them?
+- [ ] The person: the tab Synchronization of the pull requests has a tab Synchronization of its own (the scope
+      of the message, for writers): rename that one, such as to Scope?
 - [x] The overview of a project (such as /projects/icalendar/): the tiles of open issues, open pull requests and
       repositories have no thick border on top anymore, only the thin one around them
 - [x] Answer: nginx serves the static files already (location /static/, 7 days of cache): /static/style.css answered

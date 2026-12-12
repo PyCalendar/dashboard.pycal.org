@@ -126,7 +126,7 @@ def test_a_step_changed_on_the_site_changes_its_label(github, project, client, b
     review = PullRequestStep.objects.get(name="Review")
     client.force_login(bob)
     client.post(
-        f"/projects/icalendar/steps/{review.pk}/edit/",
+        f"/projects/icalendar/pull-requests/steps/{review.pk}/edit/",
         {"name": "Peer review", "color": "#bbf7d0"},
         HTTP_ACCEPT="application/json",
     )
@@ -194,7 +194,7 @@ def test_the_step_labels_are_on_the_tab_status_label(client, project, bob, alice
     """Writers switch them on; only owners switch them off, which deletes labels."""
     from pycal_dashboard.services.project_access import ProjectAccess
 
-    page = client.get("/projects/icalendar/sync/labels/").content.decode()  # public
+    page = client.get("/projects/icalendar/pull-requests/sync/labels/").content.decode()  # public
     assert 'name="step_labels" value="off" checked data-current disabled' in page
     assert ">Apply<" not in page  # visitors change nothing
     assert "dashboard.pycal.org puts the label" in page and "this site" not in page
@@ -203,22 +203,22 @@ def test_the_step_labels_are_on_the_tab_status_label(client, project, bob, alice
     assert effect == "Create the labels Conflicts, Review and label 2 pull requests."
     ProjectEditor(ProjectAccess(project, bob)).share("alice", "write")
     client.force_login(alice)
-    answer = client.post("/projects/icalendar/sync/labels/", {"step_labels": "sync"})
-    assert answer["Location"] == "/projects/icalendar/sync/labels/"
+    answer = client.post("/projects/icalendar/pull-requests/sync/labels/", {"step_labels": "sync"})
+    assert answer["Location"] == "/projects/icalendar/pull-requests/sync/labels/"
     project.refresh_from_db()
     assert project.step_labels == "sync"
-    page = client.get("/projects/icalendar/sync/labels/").content.decode()
+    page = client.get("/projects/icalendar/pull-requests/sync/labels/").content.decode()
     assert 'value="off" disabled' in page and "Only the owners switch them off" in page
     assert ">Apply<" in page
-    answer = client.post("/projects/icalendar/sync/labels/", {"step_labels": "off"})
+    answer = client.post("/projects/icalendar/pull-requests/sync/labels/", {"step_labels": "off"})
     assert answer.status_code == 403
     project.refresh_from_db()
     assert project.step_labels == "sync"
     client.force_login(bob)
-    client.post("/projects/icalendar/sync/labels/", {"step_labels": "everything"})
+    client.post("/projects/icalendar/pull-requests/sync/labels/", {"step_labels": "everything"})
     project.refresh_from_db()
     assert project.step_labels == "sync"  # unknown: kept
-    client.post("/projects/icalendar/sync/labels/", {"step_labels": "off"})
+    client.post("/projects/icalendar/pull-requests/sync/labels/", {"step_labels": "off"})
     project.refresh_from_db()
     assert project.step_labels == "off"
     settings = client.get("/projects/icalendar/settings/").content.decode()
@@ -229,7 +229,7 @@ def test_what_apply_does_for_off(github, client, project, bob):
     mode(project, "sync")
     update(project)
     client.force_login(bob)
-    page = client.get("/projects/icalendar/sync/labels/").content.decode()
+    page = client.get("/projects/icalendar/pull-requests/sync/labels/").content.decode()
     effect = page.split('data-effect="off">')[1].split("</p>")[0]
     assert effect == "Delete the labels Conflicts, Review from collective/icalendar."
     assert 'value="sync" checked data-current' in page

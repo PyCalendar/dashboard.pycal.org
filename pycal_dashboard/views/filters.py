@@ -338,7 +338,7 @@ def project_filters(request: HttpRequest, slug: str):
     Returns:
         The page or its JSON, which counts the pull requests of each filter.
     """
-    access, moved = opened(request, slug, "filters/")
+    access, moved = opened(request, slug, "pull-requests/filters/")
     if moved:
         return moved
     filters = []
@@ -350,11 +350,11 @@ def project_filters(request: HttpRequest, slug: str):
                 "saved": saved,
                 "columns": columns,
                 "path": access.project.path("pull-requests/") + address,
-                "edit": access.project.path("filters/save/") + address,
+                "edit": access.project.path("pull-requests/filters/save/") + address,
                 "in_force": sum(column.active for column in columns),
                 "rows": in_force(columns),
                 "step": getattr(saved, "step", None) if hasattr(saved, "step") else None,
-                "counts": access.project.path(f"filters/{saved.pk}/"),
+                "counts": access.project.path(f"pull-requests/filters/{saved.pk}/"),
             }
         )
 
@@ -392,7 +392,7 @@ def project_filter_counts(request: HttpRequest, slug: str, number: int):
     Returns:
         The page, or its part.
     """
-    access, moved = opened(request, slug, f"filters/{number}/")
+    access, moved = opened(request, slug, f"pull-requests/filters/{number}/")
     if moved:
         return moved
     saved = saved_filter(access.project, str(number))
@@ -444,7 +444,7 @@ def project_filter_save(request: HttpRequest, slug: str):
         FilterNameMissing: The name is empty.
         FilterNameTaken: Another filter of the project has the name.
     """
-    access, moved = opened(request, slug, "filters/save/")
+    access, moved = opened(request, slug, "pull-requests/filters/save/")
     if moved:
         return moved
     access.require_write()
@@ -461,7 +461,7 @@ def project_filter_save(request: HttpRequest, slug: str):
             name = request.POST.get("name", "")
             return save_page(request, access, changed, saved, enabled=False, name=name, size=size)
         address = table_address(changed, page_size(form), saved.pk if saved else None)
-        return redirect(access.project.path("filters/save/") + address)
+        return redirect(access.project.path("pull-requests/filters/save/") + address)
     if request.method == "POST":
         name = " ".join(request.POST.get("name", "").split())[:100]
         if not name:
@@ -491,7 +491,7 @@ def project_filter_save(request: HttpRequest, slug: str):
         if autosave:  # saved while editing, by the script of the page
             return JsonResponse({"saved": True, "filter": target.pk, "name": target.name})
         messages.success(request, _("The filter %(name)s is saved.") % {"name": name})
-        return redirect(access.project.path("filters/"))
+        return redirect(access.project.path("pull-requests/filters/"))
     return save_page(request, access, columns, saved, enabled=saved is None, size=size)
 
 
@@ -552,7 +552,7 @@ def save_page(
             "back": access.project.path("pull-requests/")
             + table_address(columns, size, saved.pk if saved else None),
             "address": table_address(columns, size, saved.pk if saved else None),
-            "page_address": access.project.path("filters/save/")
+            "page_address": access.project.path("pull-requests/filters/save/")
             + table_address(columns, size, saved.pk if saved else None),
             "label_colors": {label.name.lower(): label.color for label in labels},
             "size": size,

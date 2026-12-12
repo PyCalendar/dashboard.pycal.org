@@ -65,7 +65,7 @@ def test_the_radio_choice_turns_an_and_into_an_or_and_back(client, project, bob)
     client.post(SAVE, {**data, "operator0": "or"})
     saved = PullRequestFilter.objects.get(name="Review")
     assert saved.columns == [f"or1~{LABEL}", f"or1~{CONFLICT}", OPEN]
-    page = client.get("/projects/icalendar/filters/").content.decode()
+    page = client.get("/projects/icalendar/pull-requests/filters/").content.decode()
     assert '<span class="and-chip">OR</span>' in page
 
 

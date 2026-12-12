@@ -163,7 +163,19 @@ opens it. A project is as fresh as its oldest repository.
 Pull requests
 =============
 
-The tab *Pull requests*, public like the project, lists the pull requests of
+The tab *Pull requests*, public like the project, has a second row of tabs:
+
+*List*
+   The pull requests of all repositories of the project, see below.
+*Filters*
+   The saved filters, see :ref:`project-filters`.
+*Steps*
+   The steps that the pull requests go through, see :ref:`project-steps`.
+*Synchronization*
+   The message and the labels that the GitHub App writes on the pull requests,
+   see :ref:`pr-message`.
+
+The tab *List* lists the pull requests of
 all its repositories together, the newest first: 10, 25, 50 or 100 a page,
 as the menu at its top right chooses. The tile with the number of open pull
 requests on the overview leads there.
@@ -354,7 +366,7 @@ table of pull requests, its columns have the mark *OR* with its number, and in
 the address, they start with ``or`` and its number, such as
 ``col=or1~status~applies~draft&col=or1~labels~applies~present~WIP``.
 
-The tab *Filters*, public like the project, lists the saved filters with their
+The tab *Pull requests → Filters*, public like the project, lists the saved filters with their
 description. **+ New filter** opens the table of pull requests with its menu **+**
 open, to add the first condition of a new filter. Opening a filter shows a
 loading animation while it counts the pull requests it shows and those each of its
@@ -386,7 +398,7 @@ renames come with the webhook ``label``, or with the hourly update.
 Steps
 =====
 
-The tab *Steps*, right of *Filters*, shows the steps that a pull request goes
+The tab *Pull requests → Steps*, right of *Filters*, shows the steps that a pull request goes
 through, from left to right: *Step 1 → Step 2 → Step 3*. Each step is a saved
 filter. In a step, the conditions of its filter are called its *quality checks*: what
 keeps a pull request in it, such as a conflict or a missing review, to be done
@@ -398,8 +410,11 @@ the tab *Filters*, or the button **+** of the tab *Steps*, adds the filter as
 the last step. Drag a step in the bar to move it, or use its arrows; steps more
 to the left come first.
 
-The address of a step is ``steps/?step_id=<id>``, such as
-``/projects/icalendar/steps/?step_id=7``: the id stays when the steps move. For an
+The address of a step is ``pull-requests/steps/?step_id=<id>``, such as
+``/projects/icalendar/pull-requests/steps/?step_id=7``: the id stays when the steps move.
+The addresses from before Steps was a tab of the pull requests, such as
+``/projects/icalendar/steps/?step_id=7`` in the description of a step label,
+lead there, as those of *Filters* and *PR Sync* lead to their tabs. For an
 id that the project does not have, such as of a step that was removed, the page says so
 and shows the steps it has.
 
@@ -783,7 +798,7 @@ quality checks are Markdown, made by the site and the writers of the project.
 PR Sync
 =======
 
-The tab *PR Sync*, right of *Steps*, has the tabs *Current Message*, *Edit* and
+The tab *Pull requests → Synchronization*, right of *Steps*, is the PR Sync. It has the tabs *Current Message*, *Edit* and
 *Preview* side by side, as they belong together, *Status Label*, the step labels,
 see :ref:`status-labels`, and *Synchronization*. *Edit*, *Preview* and
 *Synchronization* are for writers and owners.
@@ -862,7 +877,7 @@ Signing up for the message
 Authors sign up for the message themselves, for all their pull requests on the
 repositories of the project: **Sign up** below *Pull Requests with a status
 message* on the *Current Message* leads to the page
-``/projects/<project>/message/scope/new/user/``. It has no other links, so that
+``/projects/<project>/pull-requests/sync/scope/new/user/``. It has no other links, so that
 nobody gets lost on the way:
 
 - Before signing in, it shows the text that the writers chose on

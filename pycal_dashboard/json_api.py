@@ -38,8 +38,8 @@ JSON_API = [
     },
     {
         "name": "project_filters",
-        "page": "/projects/<slug>/filters/",
-        "json": "/projects/<slug>/filters.json",
+        "page": "/projects/<slug>/pull-requests/filters/",
+        "json": "/projects/<slug>/pull-requests/filters.json",
         "holds": "the saved filters of a project: name, description, columns of conditions, "
         "how many pull requests each shows, and the address of its pull requests",
     },
@@ -81,7 +81,7 @@ REPEATED = [
     "/*/badge.svg",
     "/*/badge.png",
     "/projects/*/pull/*/message/",
-    "/projects/*/message/review/",
+    "/projects/*/pull-requests/sync/review/",
 ]
 
 # the pages that robots and agents leave alone: those of people, setup and the admin

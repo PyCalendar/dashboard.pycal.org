@@ -87,74 +87,88 @@ urlpatterns = [
         {"kind": "png"},
         name="project_pull_request_badge_png",
     ),
-    path("projects/<project_slug:slug>/filters/", filters.project_filters, name="project_filters"),
-    path("projects/<project_slug:slug>/steps/", steps.project_steps, name="project_steps"),
-    path("projects/<project_slug:slug>/message/", message.project_message, name="project_message"),
     path(
-        "projects/<project_slug:slug>/sync/labels/",
+        "projects/<project_slug:slug>/pull-requests/filters/",
+        filters.project_filters,
+        name="project_filters",
+    ),
+    path(
+        "projects/<project_slug:slug>/pull-requests/steps/",
+        steps.project_steps,
+        name="project_steps",
+    ),
+    path(
+        "projects/<project_slug:slug>/pull-requests/sync/",
+        message.project_message,
+        name="project_message",
+    ),
+    path(
+        "projects/<project_slug:slug>/pull-requests/sync/labels/",
         message.project_sync_labels,
         name="project_sync_labels",
     ),
     path(
-        "projects/<project_slug:slug>/message/edit/",
+        "projects/<project_slug:slug>/pull-requests/sync/edit/",
         message.project_message_edit,
         name="project_message_edit",
     ),
     path(
-        "projects/<project_slug:slug>/message/review/",
+        "projects/<project_slug:slug>/pull-requests/sync/review/",
         message.project_message_review,
         name="project_message_review",
     ),
     path(
-        "projects/<project_slug:slug>/message/scope/",
+        "projects/<project_slug:slug>/pull-requests/sync/scope/",
         message.project_message_scope,
         name="project_message_scope",
     ),
     path(
-        "projects/<project_slug:slug>/message/scope/new/user/",
+        "projects/<project_slug:slug>/pull-requests/sync/scope/new/user/",
         message.project_message_signup,
         name="project_message_signup",
     ),
     path(
-        "projects/<project_slug:slug>/message/preview/",
+        "projects/<project_slug:slug>/pull-requests/sync/preview/",
         message.project_message_preview,
         name="project_message_preview",
     ),
     path(
-        "projects/<project_slug:slug>/steps/add/", steps.project_step_add, name="project_step_add"
+        "projects/<project_slug:slug>/pull-requests/steps/add/",
+        steps.project_step_add,
+        name="project_step_add",
     ),
     path(
-        "projects/<project_slug:slug>/steps/check/",
+        "projects/<project_slug:slug>/pull-requests/steps/check/",
         steps.project_steps_check,
         name="project_steps_check",
     ),
     path(
-        "projects/<project_slug:slug>/steps/<int:number>/move/",
+        "projects/<project_slug:slug>/pull-requests/steps/<int:number>/move/",
         steps.project_step_move,
         name="project_step_move",
     ),
     path(
-        "projects/<project_slug:slug>/steps/<int:number>/edit/",
+        "projects/<project_slug:slug>/pull-requests/steps/<int:number>/edit/",
         steps.project_step_edit,
         name="project_step_edit",
     ),
     path(
-        "projects/<project_slug:slug>/steps/<int:number>/preview/",
+        "projects/<project_slug:slug>/pull-requests/steps/<int:number>/preview/",
         steps.project_step_preview,
         name="project_step_preview",
     ),
     path(
-        "projects/<project_slug:slug>/steps/<int:number>/remove/",
+        "projects/<project_slug:slug>/pull-requests/steps/<int:number>/remove/",
         steps.project_step_remove,
         name="project_step_remove",
     ),
     path(
-        "projects/<project_slug:slug>/filters/<int:number>/",
+        "projects/<project_slug:slug>/pull-requests/filters/<int:number>/",
         filters.project_filter_counts,
         name="project_filter_counts",
     ),
     path(
-        "projects/<project_slug:slug>/filters/save/",
+        "projects/<project_slug:slug>/pull-requests/filters/save/",
         filters.project_filter_save,
         name="project_filter_save",
     ),
@@ -212,6 +226,18 @@ urlpatterns = [
         "projects/<project_slug:slug>/collaborators/",
         projects.project_moved,
         {"page": "collaborators"},
+    ),
+    # the tabs Filters, Steps and PR Sync before they were tabs of the pull requests; the labels
+    # of the steps on GitHub link to steps/?step_id= (step_label_names.py)
+    *(
+        path(
+            f"projects/<project_slug:slug>/{tab}/{rest}",
+            projects.project_tab_moved,
+            {"tab": tab},
+            name="project_moved",
+        )
+        for tab in projects.MOVED_TABS
+        for rest in ("", "<path:rest>")
     ),
     path("projects/<project_slug:slug>/<str:name>/", projects.project_moved),
     path("projects/<project_slug:slug>/<str:name>/<str:page>/", projects.project_moved),

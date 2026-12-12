@@ -190,7 +190,7 @@ def steps_page(request: HttpRequest, slug: str, number: str | None = None):
         The page; with the status 404 and a notice for the id of a step that the project does
         not have (any more), such as one that was removed.
     """
-    access, moved = opened(request, slug, "steps/")
+    access, moved = opened(request, slug, "pull-requests/steps/")
     if moved:
         return moved
     steps = list(access.project.steps.select_related("filter"))
@@ -224,7 +224,7 @@ def steps_page(request: HttpRequest, slug: str, number: str | None = None):
             "free_filters": access.project.filters.filter(step__isnull=True),
             "back": back_to(access.project, request.GET.get("back", "")),
             "colors": STEP_COLORS,
-            "filter_edit": access.project.path("filters/save/")
+            "filter_edit": access.project.path("pull-requests/filters/save/")
             + table_address(
                 [Column.decode(value) for value in shown.filter.columns],
                 PER_PAGE,
@@ -285,7 +285,7 @@ def project_step_add(request: HttpRequest, slug: str):
     Raises:
         FilterIsAStep: The filter is a step already.
     """
-    access, _moved = opened(request, slug, "steps/")
+    access, _moved = opened(request, slug, "pull-requests/steps/")
     access.require_write()
     saved: PullRequestFilter = saved_filter(access.project, request.POST.get("filter"))
     if saved is None or PullRequestStep.objects.filter(filter=saved).exists():
@@ -298,7 +298,7 @@ def project_step_add(request: HttpRequest, slug: str):
         position=0 if last is None else last + 1,
     )
     labels_follow(access.project, request.user)
-    url = access.project.path("steps/") + f"?step={step.pk}"
+    url = access.project.path("pull-requests/steps/") + f"?step={step.pk}"
     if wants_json(request):
         return JsonResponse({"step": step.pk, "name": step.name, "url": url}, status=201)
     return redirect(url)
@@ -318,7 +318,7 @@ def project_step_move(request: HttpRequest, slug: str, number: int):
     Returns:
         A redirect to the step, or nothing for the script of the page.
     """
-    access, _moved = opened(request, slug, "steps/")
+    access, _moved = opened(request, slug, "pull-requests/steps/")
     access.require_write()
     step = step_of(access.project, number)
     steps = list(access.project.steps.all())
@@ -338,7 +338,7 @@ def project_step_move(request: HttpRequest, slug: str, number: int):
                 PullRequestStep.objects.filter(pk=moved.pk).update(position=position)
     if wants_json(request):
         return HttpResponse(status=204)
-    return redirect(access.project.path("steps/") + f"?step={step.pk}")
+    return redirect(access.project.path("pull-requests/steps/") + f"?step={step.pk}")
 
 
 @login_required
@@ -360,7 +360,7 @@ def project_step_edit(request: HttpRequest, slug: str, number: int):
     Returns:
         A redirect to the step, or its name for the script that saves while people edit.
     """
-    access, _moved = opened(request, slug, "steps/")
+    access, _moved = opened(request, slug, "pull-requests/steps/")
     access.require_write()
     step = step_of(access.project, number)
     before = (step.name, step.color)
@@ -393,7 +393,7 @@ def project_step_edit(request: HttpRequest, slug: str, number: int):
         labels_follow(access.project, request.user)
     if wants_json(request):  # saved while editing, by the script of the page
         return JsonResponse({"step": step.pk, "name": step.name, "color": step.color})
-    address = access.project.path("steps/") + f"?step={step.pk}"
+    address = access.project.path("pull-requests/steps/") + f"?step={step.pk}"
     back = back_to(access.project, request.POST.get("back", ""))
     return redirect(address + (f"&{urlencode({'back': back})}" if back else ""))
 
@@ -411,10 +411,10 @@ def project_step_remove(request: HttpRequest, slug: str, number: int):
     Returns:
         A redirect to the tab Steps.
     """
-    access, _moved = opened(request, slug, "steps/")
+    access, _moved = opened(request, slug, "pull-requests/steps/")
     access.require_write()
     step_of(access.project, number).delete()
-    return redirect(access.project.path("steps/"))
+    return redirect(access.project.path("pull-requests/steps/"))
 
 
 OUTSIDE_PER_PAGE = 50
@@ -434,7 +434,7 @@ def project_steps_check(request: HttpRequest, slug: str):
     Returns:
         The page.
     """
-    access, moved = opened(request, slug, "steps/check/")
+    access, moved = opened(request, slug, "pull-requests/steps/check/")
     if moved:
         return moved
     repositories = shown_repositories(access)
@@ -484,7 +484,7 @@ def project_step_preview(request: HttpRequest, slug: str, number: int):
     Returns:
         The cleaned HTML.
     """
-    access, _moved = opened(request, slug, "steps/")
+    access, _moved = opened(request, slug, "pull-requests/steps/")
     step = step_of(access.project, number)
     text = request.POST.get("text", "")
     html = render_markdown(expand(text, example(access.project, step)))

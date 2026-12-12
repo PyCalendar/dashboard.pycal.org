@@ -9,7 +9,7 @@ from tests.conftest import person
 from .test_message import MONALISA, REPO, project, save, update  # noqa: F401 (fixture)
 
 pytestmark = pytest.mark.django_db
-SIGNUP = "/projects/icalendar/message/scope/new/user/"
+SIGNUP = "/projects/icalendar/pull-requests/sync/scope/new/user/"
 
 
 @pytest.fixture
@@ -40,7 +40,7 @@ def test_without_an_applied_message_for_people_there_is_no_sign_up(client, proje
     save(client, to_open="on")  # the switch of people is off
     answer = client.get(SIGNUP)
     assert answer.status_code == 404 and "No sign up for the PR message" in answer.content.decode()
-    page = client.get("/projects/icalendar/message/").content.decode()
+    page = client.get("/projects/icalendar/pull-requests/sync/").content.decode()
     assert "data-signup-link" not in page
 
 
@@ -52,7 +52,7 @@ def test_visitors_see_the_text_the_repositories_and_signing_in(client, applied):
     assert "<a " not in shown  # no links: nobody gets lost
     assert (
         "Sign in with GitHub" in shown
-        and 'name="next" value="/projects/icalendar/message/scope/new/user/"' in shown
+        and 'name="next" value="/projects/icalendar/pull-requests/sync/scope/new/user/"' in shown
     )
     assert 'class="tabs' not in page  # no tabs of the project nor of PR Sync
     assert client.post(SIGNUP, {"enabled": "on"})["Location"].startswith("/accounts/login/")
@@ -60,17 +60,17 @@ def test_visitors_see_the_text_the_repositories_and_signing_in(client, applied):
 
 def test_the_writers_change_the_text(client, applied, bob):
     client.force_login(bob)
-    scope = client.get("/projects/icalendar/message/scope/").content.decode()
+    scope = client.get("/projects/icalendar/pull-requests/sync/scope/").content.decode()
     assert MessageSignup.default_text() in scope  # the default, to change
     client.post(
-        "/projects/icalendar/message/scope/",
+        "/projects/icalendar/pull-requests/sync/scope/",
         {"to_authors": "on", "signup_text": MessageSignup.default_text(), "save": "yes"},
     )
     applied.refresh_from_db()
     assert applied.signup_text == ""  # the default stays the default, also when translated
     text = "Sign in to get **the status** of your pull requests\non iCalendar:"
     client.post(
-        "/projects/icalendar/message/scope/",
+        "/projects/icalendar/pull-requests/sync/scope/",
         {"to_authors": "on", "signup_text": text, "save": "yes"},
     )
     client.logout()
@@ -125,7 +125,7 @@ def test_an_account_without_a_github_handle(client, applied):
 
 
 def test_the_message_page_links_the_sign_up(client, applied):
-    page = client.get("/projects/icalendar/message/").content.decode()
+    page = client.get("/projects/icalendar/pull-requests/sync/").content.decode()
     assert "Pull Requests with a status message" in page
     assert "Which pull requests get it" not in page
     scope = page.split("data-scope-title>")[1]

@@ -300,7 +300,7 @@ def test_a_step_skips_itself_for_its_authors(client, project, steps, open_step, 
     """The author octocat is in skip_authors: Skipped, without a reason or a person."""
     _first, second = steps
     client.force_login(bob)
-    edit = f"/projects/icalendar/steps/{second.pk}/edit/"
+    edit = f"/projects/icalendar/pull-requests/steps/{second.pk}/edit/"
     client.post(edit, {"name": "Review", "skip_form": "1", "skip_authors": "@octocat, x/y"}, **JSON)
     second.refresh_from_db()
     assert second.skip_authors == ["octocat"]
@@ -311,7 +311,9 @@ def test_a_step_skips_itself_for_its_authors(client, project, steps, open_step, 
     box = page.split(f'data-step="{second.pk}"')[1].split("</li>")[0]
     assert "data-skip-mark" in box and ">Skipped</div>" in box
     assert "data-skipped-by" not in box and "data-unskip" not in box and "data-skip-step" not in box
-    steps_page = client.get(f"/projects/icalendar/steps/?step_id={second.pk}").content.decode()
+    steps_page = client.get(
+        f"/projects/icalendar/pull-requests/steps/?step_id={second.pk}"
+    ).content.decode()
     assert 'value="octocat"' in steps_page and "data-complete-list" in steps_page
     client.post(edit, {"name": "Review"}, **JSON)  # a form without the field keeps it
     second.refresh_from_db()

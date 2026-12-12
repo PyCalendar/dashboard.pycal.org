@@ -29,7 +29,7 @@ COLUMNS = ["status~applies~open", "labels~not~present~needs review", "branch~all
 
 def save_page(client, *columns: str, saved: int | None = None) -> str:
     query = "&".join(f"col={c}" for c in columns) + (f"&saved={saved}" if saved else "")
-    return client.get(f"/projects/icalendar/filters/save/?{query}").content.decode()
+    return client.get(f"/projects/icalendar/pull-requests/filters/save/?{query}").content.decode()
 
 
 def test_the_table_has_save(client, project, bob):
@@ -39,7 +39,7 @@ def test_the_table_has_save(client, project, bob):
     client.force_login(bob)
     page = client.get("/projects/icalendar/pull-requests/?col=status~applies~open").content.decode()
     assert (
-        'href="/projects/icalendar/filters/save/?col=status~applies~open&amp;per_page=25" data-save'
+        'href="/projects/icalendar/pull-requests/filters/save/?col=status~applies~open&amp;per_page=25" data-save'
         in page
     )
 
@@ -79,7 +79,9 @@ def test_a_saved_filter_keeps_its_conditions_that_are_off(client, project, bob):
 
 def test_invert_and_remove_a_condition(client, project, bob):
     client.force_login(bob)
-    address = "/projects/icalendar/filters/save/?" + "&".join(f"col={c}" for c in COLUMNS)
+    address = "/projects/icalendar/pull-requests/filters/save/?" + "&".join(
+        f"col={c}" for c in COLUMNS
+    )
     inverted = client.get(address + "&invert=0")["Location"]
     assert "col=status~applies~closed~merged" in inverted.replace("%7E", "~")
     inverted = client.get(address + "&invert=2")["Location"].replace("%7E", "~")
@@ -87,7 +89,7 @@ def test_invert_and_remove_a_condition(client, project, bob):
     assert "col=branch~all~up_to_date~outdated" in inverted
     removed = client.get(address + "&remove=1")["Location"].replace("%7E", "~")
     assert "needs" not in removed and removed.count("col=") == 2
-    auto = "/projects/icalendar/filters/save/?col=status~applies~auto_merge&invert=0"
+    auto = "/projects/icalendar/pull-requests/filters/save/?col=status~applies~auto_merge&invert=0"
     assert "col=status~not~auto_merge" in client.get(auto)["Location"].replace("%7E", "~")
 
 
@@ -101,7 +103,7 @@ def test_a_button_of_a_condition_keeps_what_was_typed(client, project, bob):
         "on": ["0", "2"],  # the label is switched off
         "skip": "2",  # its button To Skip if, also what a drop presses
     }
-    answer = client.post("/projects/icalendar/filters/save/", data)
+    answer = client.post("/projects/icalendar/pull-requests/filters/save/", data)
     assert answer.status_code == 200 and not PullRequestFilter.objects.exists()  # not saved
     page = answer.content.decode()
     assert 'name="name" maxlength="100" required value="Ready"' in page
@@ -112,8 +114,13 @@ def test_a_button_of_a_condition_keeps_what_was_typed(client, project, bob):
     skip = page.split("data-filter-skip>")[1].split("</table>")[0]
     assert "data-to-checks" in skip and 'name="on" value="2" checked' in skip
     # the script shows the address of these conditions
-    assert 'data-address="/projects/icalendar/filters/save/?col=status~applies~open' in page
-    removed = client.post("/projects/icalendar/filters/save/", {**data, "skip": [], "remove": "0"})
+    assert (
+        'data-address="/projects/icalendar/pull-requests/filters/save/?col=status~applies~open'
+        in page
+    )
+    removed = client.post(
+        "/projects/icalendar/pull-requests/filters/save/", {**data, "skip": [], "remove": "0"}
+    )
     page = removed.content.decode()
     assert page.count('<input type="hidden" name="col"') == 2 and 'value="Ready"' in page
 
@@ -139,7 +146,8 @@ def test_a_button_of_a_condition_of_a_saved_filter_shows_it_unsaved(client, proj
     client.force_login(bob)
     data = {"col": COLUMNS[:1], "saved": saved.pk, "name": "Open", "on": "0"}
     page = client.post(
-        "/projects/icalendar/filters/save/", {**data, "description": "new", "invert": "0"}
+        "/projects/icalendar/pull-requests/filters/save/",
+        {**data, "description": "new", "invert": "0"},
     ).content.decode()
     assert 'data-state="unsaved"' in page and ">new</textarea>" in page
     saved.refresh_from_db()
@@ -149,7 +157,7 @@ def test_a_button_of_a_condition_of_a_saved_filter_shows_it_unsaved(client, proj
 def test_a_condition_switched_off_does_not_filter(client, project, bob):
     client.force_login(bob)
     data = {"col": COLUMNS, "name": "Open", "on": ["0", "2"], "save": "new"}
-    client.post("/projects/icalendar/filters/save/", data)
+    client.post("/projects/icalendar/pull-requests/filters/save/", data)
     assert PullRequestFilter.objects.get().columns == [
         "status~applies~open",
         "labels~all~present~needs review",  # off: a column that shows all
@@ -160,7 +168,9 @@ def test_a_condition_switched_off_does_not_filter(client, project, bob):
 def test_use_the_opposite(client, project, bob):
     client.force_login(bob)
     answer = client.get(
-        "/projects/icalendar/filters/save/?" + "&".join(f"col={c}" for c in COLUMNS) + "&swap=1"
+        "/projects/icalendar/pull-requests/filters/save/?"
+        + "&".join(f"col={c}" for c in COLUMNS)
+        + "&swap=1"
     )
     assert answer.status_code == 302
     assert "col=labels~applies~absent~needs+review" in answer["Location"]
@@ -175,25 +185,28 @@ def test_save_a_filter_and_open_it(client, project, bob):
         "on": ["0", "1"],
         "save": "new",
     }
-    answer = client.post("/projects/icalendar/filters/save/", data)
-    assert answer.status_code == 302 and answer["Location"] == "/projects/icalendar/filters/"
+    answer = client.post("/projects/icalendar/pull-requests/filters/save/", data)
+    assert (
+        answer.status_code == 302
+        and answer["Location"] == "/projects/icalendar/pull-requests/filters/"
+    )
     saved = PullRequestFilter.objects.get()
     assert (saved.name, saved.columns, saved.created_by) == ("Ready to merge", COLUMNS, bob)
     client.logout()
-    page = client.get("/projects/icalendar/filters/").content.decode()  # public
+    page = client.get("/projects/icalendar/pull-requests/filters/").content.decode()  # public
     item = page.split('data-filter="Ready to merge"')[1].split("</li>\n</ul>")[0]
     assert "<strong>Open</strong> ones" in item and "2 conditions" in item  # in force
     # the table of the conditions in force is on the page, the numbers come when opened
     assert "PR is open" in item and "PR does not have the label needs review" in item
     assert "PR branch is in conflict" not in item  # off: no part of the filter
-    assert f'data-numbers="/projects/icalendar/filters/{saved.pk}/?numbers=1"' in item
-    numbers = client.get(f"/projects/icalendar/filters/{saved.pk}/?numbers=1").json()
+    assert f'data-numbers="/projects/icalendar/pull-requests/filters/{saved.pk}/?numbers=1"' in item
+    numbers = client.get(f"/projects/icalendar/pull-requests/filters/{saved.pk}/?numbers=1").json()
     assert numbers == {"count": 3, "conditions": {"0": 2, "1": 1}}
     link = item.split("data-filter-pull-requests")[0].rsplit('href="', 1)[1].split('"')[0]
     assert f"saved={saved.pk}" in link
     table = client.get(f"/projects/icalendar/pull-requests/?saved={saved.pk}").content.decode()
     assert "Ready to merge: 3 pull requests" in table  # the columns of the filter
-    data = client.get("/projects/icalendar/filters.json").json()["filters"]
+    data = client.get("/projects/icalendar/pull-requests/filters.json").json()["filters"]
     assert data[0]["name"] == "Ready to merge" and data[0]["count"] == 3
 
 
@@ -206,7 +219,7 @@ def test_save_it_again_or_as_a_new_one(client, project, bob):
     assert "Edit the filter Open" in page and "Save as a new filter" in page
     assert 'value="Open"' in page and 'data-state="unsaved"' in page  # other conditions
     client.post(
-        "/projects/icalendar/filters/save/",
+        "/projects/icalendar/pull-requests/filters/save/",
         {
             "col": ["status~applies~merged"],
             "saved": saved.pk,
@@ -218,7 +231,7 @@ def test_save_it_again_or_as_a_new_one(client, project, bob):
     saved.refresh_from_db()
     assert (saved.name, saved.columns) == ("Merged", ["status~applies~merged"])
     client.post(
-        "/projects/icalendar/filters/save/",
+        "/projects/icalendar/pull-requests/filters/save/",
         {
             "col": ["status~applies~open"],
             "saved": saved.pk,
@@ -238,15 +251,17 @@ def test_a_name_of_another_filter_asks_to_replace_it(client, project, bob):
     )
     data = {"col": ["status~applies~merged"], "on": "0", "name": "Open", "save": "new"}
     data["description"] = "After"
-    answer = client.post("/projects/icalendar/filters/save/", data)
+    answer = client.post("/projects/icalendar/pull-requests/filters/save/", data)
     page = answer.content.decode()
     assert answer.status_code == 200 and f'data-conflict="{other.pk}"' in page
     assert "The project has a filter Open already." in page
     assert 'value="Open"' in page and ">After</textarea>" in page  # nothing typed is lost
     other.refresh_from_db()
     assert other.columns == ["status~applies~open"]  # not yet
-    answer = client.post("/projects/icalendar/filters/save/", data | {"replace": str(other.pk)})
-    assert answer["Location"] == "/projects/icalendar/filters/"
+    answer = client.post(
+        "/projects/icalendar/pull-requests/filters/save/", data | {"replace": str(other.pk)}
+    )
+    assert answer["Location"] == "/projects/icalendar/pull-requests/filters/"
     other.refresh_from_db()
     assert (other.columns, other.description) == (["status~applies~merged"], "After")
     assert PullRequestFilter.objects.count() == 1
@@ -258,9 +273,11 @@ def test_renaming_a_filter_to_another_asks_too(client, project, bob):
     second = PullRequestFilter.objects.create(project=project, name="B", columns=[])
     data = {"col": ["status~applies~open"], "on": "0", "name": "B", "save": "this"}
     data["saved"] = str(first.pk)
-    answer = client.post("/projects/icalendar/filters/save/", data)
+    answer = client.post("/projects/icalendar/pull-requests/filters/save/", data)
     assert f'data-conflict="{second.pk}"' in answer.content.decode()
-    client.post("/projects/icalendar/filters/save/", data | {"replace": str(second.pk)})
+    client.post(
+        "/projects/icalendar/pull-requests/filters/save/", data | {"replace": str(second.pk)}
+    )
     second.refresh_from_db()
     first.refresh_from_db()
     assert second.columns == ["status~applies~open"] and first.name == "A"
@@ -281,23 +298,25 @@ def test_the_table_keeps_the_saved_filter(client, project, bob):
         f"&saved={saved.pk}&edit=0&group=status&status=closed&filter=applies"
     )
     assert f"saved={saved.pk}" in changed["Location"]
-    page = client.get(changed["Location"].replace("pull-requests/", "filters/save/"))
+    page = client.get(changed["Location"].replace("pull-requests/", "pull-requests/filters/save/"))
     assert 'value="Review"' in page.content.decode()  # the name comes along
 
 
 def test_names_are_needed(client, project, bob):
     client.force_login(bob)
-    answer = client.post("/projects/icalendar/filters/save/", {"name": "  ", "save": "new"})
+    answer = client.post(
+        "/projects/icalendar/pull-requests/filters/save/", {"name": "  ", "save": "new"}
+    )
     assert answer.status_code == 400 and "The filter needs a name" in answer.content.decode()
 
 
 def test_only_writers_save(client, project, alice):
     client.force_login(alice)
-    assert client.get("/projects/icalendar/filters/save/").status_code == 403
+    assert client.get("/projects/icalendar/pull-requests/filters/save/").status_code == 403
 
 
 def test_no_filters_yet(client, project):
-    page = client.get("/projects/icalendar/filters/").content.decode()
+    page = client.get("/projects/icalendar/pull-requests/filters/").content.decode()
     assert "data-no-filters" in page and 'href="/projects/icalendar/pull-requests/"' in page
 
 
@@ -305,11 +324,11 @@ def test_an_unknown_filter(client, project):
     assert client.get("/projects/icalendar/pull-requests/?saved=99").status_code == 404
 
 
-def test_the_tabs_have_filters_after_the_pull_requests(client, project, bob):
+def test_the_tabs_have_filters_after_the_list_of_pull_requests(client, project, bob):
     client.force_login(bob)
-    page = client.get("/projects/icalendar/filters/").content.decode()
-    tabs = page.split('<ul class="tabs">')[1].split("</ul>")[0]
-    assert tabs.index("Pull requests") < tabs.index("Filters") < tabs.index("Settings")
+    page = client.get("/projects/icalendar/pull-requests/filters/").content.decode()
+    tabs = page.split("data-pull-requests-tabs>")[1].split("</ul>")[0]
+    assert tabs.index("List") < tabs.index("Filters") < tabs.index("Steps")
     assert "Repositories" not in tabs and "Collaborators" not in tabs  # tabs of the settings
 
 
@@ -344,9 +363,9 @@ def test_a_renamed_label_keeps_the_filters_working(client, project, github):
 
 def test_the_numbers_of_each_condition_come_when_opened(client, project):
     saved = PullRequestFilter.objects.create(project=project, name="Open", columns=COLUMNS)
-    page = client.get("/projects/icalendar/filters/").content.decode()
+    page = client.get("/projects/icalendar/pull-requests/filters/").content.decode()
     assert 'data-count-of="0"><a href=' in page  # the table, not yet counted
-    counts = client.get(f"/projects/icalendar/filters/{saved.pk}/").content.decode()
+    counts = client.get(f"/projects/icalendar/pull-requests/filters/{saved.pk}/").content.decode()
     rows = counts.split('data-condition-count="')[1:]
     # only those in force: the third shows both and is no part of the filter
     assert [row.split('numeric">')[1].split("<")[0] for row in rows] == ["2", "1"]
@@ -357,11 +376,15 @@ def test_the_numbers_of_each_condition_come_when_opened(client, project):
 
 def test_edit_a_filter(client, project, bob):
     saved = PullRequestFilter.objects.create(project=project, name="Open", columns=COLUMNS)
-    assert b"data-edit-filter" not in client.get("/projects/icalendar/filters/").content
+    assert (
+        b"data-edit-filter" not in client.get("/projects/icalendar/pull-requests/filters/").content
+    )
     client.force_login(bob)
-    page = client.get("/projects/icalendar/filters/").content.decode()
+    page = client.get("/projects/icalendar/pull-requests/filters/").content.decode()
     edit = page.split("data-edit-filter")[0].rsplit('href="', 1)[1].split('"')[0]
-    assert edit.startswith("/projects/icalendar/filters/save/?col=status~applies~open")
+    assert edit.startswith(
+        "/projects/icalendar/pull-requests/filters/save/?col=status~applies~open"
+    )
     assert f"saved={saved.pk}" in edit
     shown = client.get(edit.replace("&amp;", "&")).content.decode()
     assert "Edit the filter Open" in shown and "Save the filter" not in shown
@@ -377,7 +400,7 @@ def test_the_filters_are_cards_without_bullets():
 
 def test_new_filter_opens_the_menu_of_conditions(client, project):
     """The button New filter of the tab Filters opens the table with its menu + open."""
-    page = client.get("/projects/icalendar/filters/").content.decode()
+    page = client.get("/projects/icalendar/pull-requests/filters/").content.decode()
     assert 'href="/projects/icalendar/pull-requests/?new=1#add-condition"' in page
     assert "data-new-filter" in page
     table = client.get("/projects/icalendar/pull-requests/?new=1").content.decode()
@@ -397,7 +420,9 @@ def test_a_saved_filter_saves_itself_for_the_script(client, project, bob):
     assert "data-original-filter" in page and "data-save-indicator" in page
     data = {"col": ["status~applies~open"], "saved": saved.pk, "name": "Still open"}
     data |= {"on": "0", "save": "this", "description": "Now"}
-    answer = client.post("/projects/icalendar/filters/save/", data, HTTP_ACCEPT="application/json")
+    answer = client.post(
+        "/projects/icalendar/pull-requests/filters/save/", data, HTTP_ACCEPT="application/json"
+    )
     assert answer.json() == {"saved": True, "filter": saved.pk, "name": "Still open"}
     saved.refresh_from_db()
     assert (saved.name, saved.description) == ("Still open", "Now")
@@ -408,7 +433,9 @@ def test_the_script_does_not_take_the_name_of_another_filter(client, project, bo
     saved = PullRequestFilter.objects.create(project=project, name="A", columns=[])
     PullRequestFilter.objects.create(project=project, name="B", columns=[])
     data = {"col": ["status~applies~open"], "saved": saved.pk, "name": "B", "save": "this"}
-    answer = client.post("/projects/icalendar/filters/save/", data, HTTP_ACCEPT="application/json")
+    answer = client.post(
+        "/projects/icalendar/pull-requests/filters/save/", data, HTTP_ACCEPT="application/json"
+    )
     assert answer.status_code == 409 and answer.json() == {"saved": False, "taken": "B"}
     saved.refresh_from_db()
     assert saved.name == "A"
@@ -425,7 +452,10 @@ def test_the_save_page_links_the_conditions_and_the_step(client, project, bob):
     assert "data-step-link" not in page
     step = PullRequestStep.objects.create(project=project, filter=saved, name="Review")
     page = save_page(client, "status~applies~open", saved=saved.pk)
-    assert f'href="/projects/icalendar/steps/?step={step.pk}" data-step-link>Step: Review' in page
+    assert (
+        f'href="/projects/icalendar/pull-requests/steps/?step={step.pk}" data-step-link>Step: Review'
+        in page
+    )
     new = save_page(client, "status~applies~open")
     assert "data-autosave" not in new and "data-step-link" not in new
 
@@ -435,14 +465,14 @@ def test_a_condition_of_skip_if_hides_what_it_applies_to(client, project, bob):
     client.force_login(bob)
     columns = ["status~applies~open", "labels~applies~present~needs review"]
     query = "&".join(f"col={c}" for c in columns)
-    answer = client.get(f"/projects/icalendar/filters/save/?{query}&skip=1")
+    answer = client.get(f"/projects/icalendar/pull-requests/filters/save/?{query}&skip=1")
     assert answer.status_code == 302 and "labels~skip~present~needs+review" in answer["Location"]
     page = client.get(answer["Location"]).content.decode()
     skip = page.split("data-filter-skip>")[1].split("</table>")[0]
     assert "PR has the label needs review" in skip and "data-to-checks" in skip
     assert "The filter shows 1 pull request now:" in page  # open, without the label: Conflict
     back = client.get(
-        f"/projects/icalendar/filters/save/?{query.replace('applies~present', 'skip~present')}&check=1"
+        f"/projects/icalendar/pull-requests/filters/save/?{query.replace('applies~present', 'skip~present')}&check=1"
     )
     assert "labels~applies~present~needs+review" in back["Location"]
 
@@ -458,7 +488,7 @@ def test_a_condition_of_skip_if_switched_off_stays_in_skip_if(client, project, b
         "name": "Open",
         "save": "new",
     }
-    client.post("/projects/icalendar/filters/save/", data)
+    client.post("/projects/icalendar/pull-requests/filters/save/", data)
     saved = PullRequestFilter.objects.get(name="Open")
     assert saved.columns == ["status~applies~open", "labels~skip_off~present~needs review"]
     off = Column.decode(saved.columns[1])
@@ -469,6 +499,6 @@ def test_a_condition_of_skip_if_switched_off_stays_in_skip_if(client, project, b
     assert 'name="on" value="1" checked' not in skip
     assert "The filter shows 2 pull requests now:" in page  # off: it hides nothing
     on = {**data, "on": ["0", "1"], "save": "this", "saved": saved.pk}
-    client.post("/projects/icalendar/filters/save/", on)
+    client.post("/projects/icalendar/pull-requests/filters/save/", on)
     saved.refresh_from_db()
     assert saved.columns[1] == "labels~skip~present~needs review"

@@ -122,11 +122,11 @@ def test_bench(client, big):
     rows.append(("all", table + "".join(f"&col={c}" for c in COLUMNS)))
     rows += [
         ("filters.json", "/projects/icalendar/filters.json"),
-        ("filters page", "/projects/icalendar/filters/"),
+        ("filters page", "/projects/icalendar/pull-requests/filters/"),
         ("pull page", "/projects/icalendar/pull/1/"),
         ("badge", "/projects/icalendar/pull/1/badge.svg"),
         ("table page", "/projects/icalendar/pull-requests/"),
-        ("check", "/projects/icalendar/steps/check/?all=1"),
+        ("check", "/projects/icalendar/pull-requests/steps/check/?all=1"),
     ]
     for name, address in rows:
         seconds, count = measure(client, address)

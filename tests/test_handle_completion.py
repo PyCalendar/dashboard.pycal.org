@@ -79,8 +79,8 @@ def test_every_field_of_github_handles_completes_the_same(client, projects, bob)
     saved = PullRequestFilter.objects.create(project=public, name="Open", columns=[])
     step = PullRequestStep.objects.create(project=public, filter=saved, name="Review")
     pages = {
-        "steps": f"/projects/{public.slug}/steps/?step={step.pk}",
-        "scope": f"/projects/{public.slug}/message/scope/",
+        "steps": f"/projects/{public.slug}/pull-requests/steps/?step={step.pk}",
+        "scope": f"/projects/{public.slug}/pull-requests/sync/scope/",
         "collaborators": f"/projects/{public.slug}/settings/collaborators/",
     }
     expected = {

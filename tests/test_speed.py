@@ -116,9 +116,9 @@ def queries(client, address: str) -> int:
     [
         TABLE,
         TABLE + "".join(f"&col={column}" for column in COLUMNS),
-        "/projects/icalendar/filters.json",
-        "/projects/icalendar/filters/1/?numbers=1",
-        "/projects/icalendar/steps/check/?all=1",
+        "/projects/icalendar/pull-requests/filters.json",
+        "/projects/icalendar/pull-requests/filters/1/?numbers=1",
+        "/projects/icalendar/pull-requests/steps/check/?all=1",
     ],
 )
 def test_the_queries_do_not_grow_with_the_pull_requests(client, project, address):

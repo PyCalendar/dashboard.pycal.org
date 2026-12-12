@@ -45,13 +45,13 @@ from .steps import handles
 # what a new message starts with
 DEFAULT = "{pr_badge}\n\n**{step_name}**\n\n{step_description}\n\n{tasks_all}\n"
 # the page where people sign up for the message themselves, after the project
-SIGNUP_PATH = "message/scope/new/user/"
+SIGNUP_PATH = "pull-requests/sync/scope/new/user/"
 # the pages of the message, their names and addresses after the project
 FLOW = (
-    ("message", "message/"),
-    ("edit", "message/edit/"),
-    ("review", "message/review/"),
-    ("scope", "message/scope/"),
+    ("message", "pull-requests/sync/"),
+    ("edit", "pull-requests/sync/edit/"),
+    ("review", "pull-requests/sync/review/"),
+    ("scope", "pull-requests/sync/scope/"),
 )
 
 
@@ -336,7 +336,7 @@ def project_message_edit(request: HttpRequest, slug: str):
         The page; after POST, a redirect, or ``saved`` and ``applied`` as JSON for the script.
     """
     if request.method == "POST":
-        access, _moved = opened(request, slug, "message/edit/")
+        access, _moved = opened(request, slug, "pull-requests/sync/edit/")
         access.require_write()
         project = access.project
         message = saved_message(project) or PullRequestMessage(project=project)
@@ -352,7 +352,7 @@ def project_message_edit(request: HttpRequest, slug: str):
         if "application/json" in request.headers.get("Accept", ""):
             return JsonResponse({"saved": True, "applied": is_applied})
         messages.success(request, _("The edited message is saved; it is not applied yet."))
-        return redirect(project.path("message/edit/"))
+        return redirect(project.path("pull-requests/sync/edit/"))
 
     def context(access: ProjectAccess, comments: MessageComments) -> dict:
         return {"template": draft_of(access.project), "variables": GROUPS}
@@ -378,7 +378,7 @@ def project_message_review(request: HttpRequest, slug: str):
         message = saved_message(access.project) or PullRequestMessage(project=access.project)
         message.template = draft_of(access.project)
         shown = preview(comments, message, request.GET.get("example"), request.GET.get("pull", ""))
-        back = access.project.path("message/review/") + "?" + request.GET.urlencode()
+        back = access.project.path("pull-requests/sync/review/") + "?" + request.GET.urlencode()
         return {
             "preview": shown,
             "pull_text": request.GET.get("pull", ""),
@@ -402,7 +402,7 @@ def project_message_scope(request: HttpRequest, slug: str):
         The page, or a redirect to it after saving.
     """
     if request.method == "POST":
-        access, _moved = opened(request, slug, "message/scope/")
+        access, _moved = opened(request, slug, "pull-requests/sync/scope/")
         access.require_write()
         project = access.project
         message = saved_message(project) or PullRequestMessage(project=project)
@@ -426,7 +426,7 @@ def project_message_scope(request: HttpRequest, slug: str):
             )
             % {"count": count},
         )
-        return redirect(project.path("message/scope/"))
+        return redirect(project.path("pull-requests/sync/scope/"))
 
     def context(access: ProjectAccess, comments: MessageComments) -> dict:
         message = saved_message(access.project) or PullRequestMessage(project=access.project)
@@ -527,7 +527,7 @@ def apply_message(request: HttpRequest, project: Project, message: PullRequestMe
         )
         % {"count": count},
     )
-    return redirect(project.path("message/"))
+    return redirect(project.path("pull-requests/sync/"))
 
 
 @login_required
@@ -543,7 +543,7 @@ def project_message_preview(request: HttpRequest, slug: str):
     Returns:
         The HTML, or ``count`` and ``button`` as JSON; nothing is saved.
     """
-    access, _moved = opened(request, slug, "message/")
+    access, _moved = opened(request, slug, "pull-requests/sync/")
     access.require_write()
     comments = MessageComments(access.project, shown_repositories(access))
     message = saved_message(access.project) or PullRequestMessage(project=access.project)
@@ -579,18 +579,20 @@ def project_sync_labels(request: HttpRequest, slug: str):
         ProjectReadOnly: Only writers change it.
         ProjectOwnersOnly: Only owners switch the labels off.
     """
-    access, moved = opened(request, slug, "sync/labels/")
+    access, moved = opened(request, slug, "pull-requests/sync/labels/")
     if moved:
         return moved
     project = access.project
     if request.method == "POST":
         if not request.user.is_authenticated:
-            return redirect(f"{reverse('account_login')}?next={project.path('sync/labels/')}")
+            return redirect(
+                f"{reverse('account_login')}?next={project.path('pull-requests/sync/labels/')}"
+            )
         if ProjectEditor(access).label_mode(request.POST.get("step_labels", "")):
             if project.repositories.exists():
                 UpdateQueue.add(project, request.user)  # the labels follow in the background
             messages.success(request, _("The step labels are applied."))
-        return redirect(project.path("sync/labels/"))
+        return redirect(project.path("pull-requests/sync/labels/"))
     names = [label_name(step) for step in project.steps.all()]
     synced = Issue.objects.filter(
         repository__in=project.repositories.all(),

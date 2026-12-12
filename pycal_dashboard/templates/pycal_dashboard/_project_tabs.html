@@ -3,9 +3,7 @@
 </div>
 <nav aria-label="{% translate "Project" %}"><ul class="tabs">
   <li><a href="{% url 'project' project.slug %}"{% if tab == 'overview' %} aria-current="page"{% endif %}>{% translate "Overview" %}</a></li>
-  <li><a href="{% url 'project_pull_requests' project.slug %}"{% if tab == 'pull-requests' %} aria-current="page"{% endif %}>{% translate "Pull requests" %}</a></li>
-  <li><a href="{% url 'project_filters' project.slug %}"{% if tab == 'filters' %} aria-current="page"{% endif %}>{% translate "Filters" %}</a></li>
-  <li><a href="{% url 'project_steps' project.slug %}"{% if tab == 'steps' %} aria-current="page"{% endif %}>{% translate "Steps" %}</a></li>
-  <li><a href="{% url 'project_message' project.slug %}"{% if tab == 'message' %} aria-current="page"{% endif %}>{% translate "PR Sync" %}</a></li>
+  <li><a href="{% url 'project_pull_requests' project.slug %}"{% if tab == "pull-requests" or tab == "filters" or tab == "steps" or tab == "message" %} aria-current="page"{% endif %}>{% translate "Pull requests" %}</a></li>
   {% if access.can_write %}<li><a href="{% url 'project_edit' project.slug %}"{% if tab == 'settings' %} aria-current="page"{% endif %}>{% translate "Settings" %}</a></li>{% endif %}
 </ul></nav>
+{% if tab == "pull-requests" or tab == "filters" or tab == "steps" or tab == "message" %}{% include "pycal_dashboard/_pull_requests_tabs.html" %}{% endif %}

@@ -383,7 +383,7 @@ def test_steps_of_pull_requests(signed_in, site, github, bob):
     ):
         PullRequestFilter.objects.create(project=project, name=name, columns=[column])
     page = signed_in
-    page.goto(f"{site}/projects/icalendar/filters/")
+    page.goto(f"{site}/projects/icalendar/pull-requests/filters/")
     for name in ("Conflicts", "Review"):
         item = page.locator(f"[data-filter='{name}']")
         url = page.url
@@ -540,7 +540,7 @@ def test_hide_a_step_and_check_the_pull_requests_outside(signed_in, site, github
     )
     step = PullRequestStep.objects.create(project=project, filter=saved, name="Conflicts")
     page = signed_in
-    page.goto(f"{site}/projects/icalendar/steps/")
+    page.goto(f"{site}/projects/icalendar/pull-requests/steps/")
     switch = page.locator("[data-step-visible] input[role=switch]")
     expect(switch).to_be_checked()  # visible by default
     assert switch.bounding_box()["width"] < 60  # the switch as everywhere
@@ -581,6 +581,30 @@ def test_a_form_sent_while_the_site_starts_comes_back(signed_in, site, github, b
     # the update takes only POST: back to the page of the form, not 405
     expect(page).to_have_url(f"{site}/projects/icalendar/", timeout=10000)
     expect(page.get_by_role("heading", name="iCalendar")).to_be_visible()
+
+
+def test_the_pull_requests_have_a_second_row_of_tabs(page, site, github, bob):
+    """List, Filters, Steps and Synchronization: the tab Pull requests stays current."""
+    project = pull_request_project(github, bob)
+    project.public = True
+    project.save()
+    page.goto(f"{site}/projects/icalendar/")
+    expect(page.locator("[data-pull-requests-tabs]")).to_have_count(0)
+    page.get_by_role("navigation", name="Project").get_by_role("link", name="Pull requests").click()
+    second = page.locator("[data-pull-requests-tabs]")
+    for name, address in (
+        ("Filters", "pull-requests/filters/"),
+        ("Steps", "pull-requests/steps/"),
+        ("Synchronization", "pull-requests/sync/"),
+        ("List", "pull-requests/"),
+    ):
+        second.get_by_role("link", name=name).click()
+        expect(page).to_have_url(f"{site}/projects/icalendar/{address}")
+        expect(second.get_by_role("link", name=name)).to_have_attribute("aria-current", "page")
+        project_tabs = page.get_by_role("navigation", name="Project")
+        expect(project_tabs.get_by_role("link", name="Pull requests")).to_have_attribute(
+            "aria-current", "page"
+        )
 
 
 def test_a_visitor_who_chooses_columns_too_often_may_sign_in(page, site, github, bob):
@@ -663,7 +687,7 @@ def test_sync_the_pull_requests_of_people(signed_in, site, github, bob):
     github.add_account("monafromgithub", 888)  # of GitHub only: proposed after those known
     RepositoryUpdate(project.repositories.get()).run()
     page = signed_in
-    page.goto(f"{site}/projects/icalendar/message/scope/")
+    page.goto(f"{site}/projects/icalendar/pull-requests/sync/scope/")
     save = page.locator("[data-save-message]")
     expect(save).to_have_text("Keep 0 pull requests synchronized")
     field = page.get_by_label("GitHub handles of authors")
@@ -700,7 +724,7 @@ def test_the_message_of_the_pull_requests(signed_in, site, github, bob):
     PullRequestStep.objects.create(project=project, filter=saved, name="Review")
     page = signed_in
     page.goto(f"{site}/projects/icalendar/pull-requests/")
-    page.get_by_role("link", name="PR Sync").click()
+    page.locator("[data-pull-requests-tabs]").get_by_role("link", name="Synchronization").click()
     expect(page.locator("[data-no-message]")).to_be_visible()
     page.get_by_role("link", name="Create the message").click()  # Edit
     expect(page.locator("form[data-autosaving]")).to_have_count(1)
@@ -763,7 +787,7 @@ def test_a_switch_changed_before_the_script_ran_is_counted(signed_in, site, gith
     page = signed_in
     held = []
     page.route("**/message.js", lambda route: held.append(route))  # the script waits
-    page.goto(f"{site}/projects/icalendar/message/scope/", wait_until="commit")
+    page.goto(f"{site}/projects/icalendar/pull-requests/sync/scope/", wait_until="commit")
     page.locator("[data-message-scope]").get_by_text("Add to all open pull requests").click()
     save = page.locator("[data-save-message]")
     expect(save).to_have_text("Keep 0 pull requests synchronized")  # not counted yet
@@ -783,7 +807,7 @@ def test_a_filter_keeps_its_name_from_the_step_to_the_table_and_back(signed_in, 
     PullRequestStep.objects.create(project=project, filter=saved, name="Review")
     PullRequestFilter.objects.create(project=project, name="Other", columns=[])
     page = signed_in
-    page.goto(f"{site}/projects/icalendar/steps/")
+    page.goto(f"{site}/projects/icalendar/pull-requests/steps/")
     page.get_by_role("link", name="Edit the filter").click()
     expect(page.get_by_label("Name", exact=True)).to_have_value("Review")
     page.get_by_role("link", name="← Back to the pull requests").click()
@@ -814,7 +838,7 @@ def test_a_saved_filter_saves_itself(signed_in, site, github, bob):
     )
     step = PullRequestStep.objects.create(project=project, filter=saved, name="Peer review")
     page = signed_in
-    page.goto(f"{site}/projects/icalendar/filters/")
+    page.goto(f"{site}/projects/icalendar/pull-requests/filters/")
     page.locator("[data-filter='Review']").get_by_role("link", name="Edit").click()
     status = page.locator("[data-save-indicator]")
     expect(status).to_have_text("✓ Saved")
@@ -850,7 +874,7 @@ def test_saving_as_a_new_filter_leaves_the_saved_one(signed_in, site, github, bo
         project=project, name="Review", columns=["labels~applies~present~needs review"]
     )
     page = signed_in
-    page.goto(f"{site}/projects/icalendar/filters/")
+    page.goto(f"{site}/projects/icalendar/pull-requests/filters/")
     page.locator("[data-filter='Review']").get_by_role("link", name="Edit").click()
     expect(page.locator("form[data-autosaving]")).to_have_count(1)
     page.get_by_label("Name", exact=True).fill("Copy")
@@ -868,7 +892,7 @@ def test_readers_go_from_the_filters_to_the_steps_and_back(page, site, github, b
         project=project, name="Review", columns=["labels~applies~present~needs review"]
     )
     PullRequestStep.objects.create(project=project, filter=saved, name="Peer review")
-    page.goto(f"{site}/projects/icalendar/filters/")
+    page.goto(f"{site}/projects/icalendar/pull-requests/filters/")
     page.get_by_role("link", name="Peer review").click()
     page.get_by_role("link", name="Filter: Review").click()
     expect(page.get_by_role("heading", name=re.compile("^Review"))).to_be_visible()
@@ -982,7 +1006,7 @@ def test_the_colors_of_steps_suit_light_and_dark_pages(page, site, github, bob, 
     PullRequestStep.objects.create(project=project, filter=saved, name="Review", color="#d73a4a")
     page.emulate_media(color_scheme=scheme)
     for address, box in (
-        ("/projects/icalendar/steps/", "[data-step-bar] .step-box"),
+        ("/projects/icalendar/pull-requests/steps/", "[data-step-bar] .step-box"),
         ("/projects/icalendar/pull/1/", "[data-progress] [data-step]"),
     ):
         page.goto(site + address)
@@ -1004,7 +1028,9 @@ def test_choose_who_sets_the_status_labels(signed_in, site, github, bob):
     PullRequestStep.objects.create(project=project, filter=saved, name="Review")
     page = signed_in
     page.goto(f"{site}/projects/icalendar/")
-    page.get_by_role("link", name="PR Sync").click()
+    # the PR Sync is the tab Synchronization of the pull requests
+    page.get_by_role("navigation", name="Project").get_by_role("link", name="Pull requests").click()
+    page.locator("[data-pull-requests-tabs]").get_by_role("link", name="Synchronization").click()
     page.locator("[data-sync-tabs]").get_by_role("link", name="Status Label").click()
     table = page.locator("[data-step-labels] table")
     expect(table.get_by_label("Off")).to_be_checked()
@@ -1064,7 +1090,7 @@ def test_the_choice_of_a_color_suits_light_and_dark_pages(signed_in, site, githu
     PullRequestStep.objects.create(project=project, filter=saved, name="Review")
     page = signed_in
     page.emulate_media(color_scheme=scheme)
-    page.goto(f"{site}/projects/icalendar/steps/")
+    page.goto(f"{site}/projects/icalendar/pull-requests/steps/")
     swatches = page.locator("[data-step-colors] .swatch[style]")
     expect(swatches.first).to_be_visible()
     for index in range(swatches.count()):
@@ -1162,7 +1188,7 @@ def test_drag_a_condition_into_skip_if(signed_in, site, github, bob):
     pull_request_project(github, bob)
     page = signed_in
     page.goto(
-        f"{site}/projects/icalendar/filters/save/"
+        f"{site}/projects/icalendar/pull-requests/filters/save/"
         "?col=status~applies~open&col=labels~applies~present~needs+review"
     )
     checks = page.locator("tbody[data-section='checks']")
@@ -1183,7 +1209,7 @@ def test_drag_a_condition_keeps_what_was_typed(signed_in, site, github, bob):
     pull_request_project(github, bob)
     page = signed_in
     page.goto(
-        f"{site}/projects/icalendar/filters/save/"
+        f"{site}/projects/icalendar/pull-requests/filters/save/"
         "?col=status~applies~draft&col=status~applies~closed~merged~auto_merge&per_page=25"
     )
     page.get_by_label("Name").fill("Ready")
