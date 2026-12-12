@@ -7,6 +7,7 @@ ENV PORT=5000
 ENV WORKERS=1
 ENV THREADS=4
 ENV TIMEOUT=120
+ENV COLUMNS_RATE=1
 ENV FETCH_WORKER=external-http-container
 ENV DATA_DIR=/app/data
 ENV PYTHONUNBUFFERED=true
@@ -33,7 +34,7 @@ COPY static static
 COPY LICENSES LICENSES
 COPY REUSE.toml ./
 COPY docker/start-service.sh docker/healthcheck.py ./
-COPY docker/nginx.conf docker/starting.html docker/
+COPY docker/nginx.conf docker/starting.html docker/busy.html docker/
 # throwaway key: nothing secret is written into the image. The licenses are read once, here: the
 # site reads the file and keeps neither the REUSE tool nor pip-licenses in memory.
 RUN SECRET_KEY=build DATA_DIR=/tmp/build python manage.py collectstatic --noinput \

@@ -136,13 +136,14 @@ docker-build: version  ## Build the container
 	docker build -t $(IMAGE) .
 
 .PHONY: docker-test
-docker-test: docker-build  ## Run the container and check that Docker sees it healthy
+docker-test: docker-build  ## Run the container: Docker sees it healthy, nginx limits the columns of visitors
 	@docker rm -f $(IMAGE)-test >/dev/null 2>&1 || true
 	@docker run -d --name $(IMAGE)-test -e ALLOWED_HOSTS=dashboard.example.org $(IMAGE) >/dev/null
 	@for i in $$(seq 60); do [ "$$(docker inspect -f '{{.State.Health.Status}}' $(IMAGE)-test)" = healthy ] && break; sleep 1; done; \
 	status=$$(docker inspect -f '{{.State.Health.Status}}' $(IMAGE)-test); echo $$status; \
 	[ "$$status" = healthy ] || docker logs $(IMAGE)-test; \
 	docker logs $(IMAGE)-test 2>&1 | grep -q "setup code" || { echo "no setup code in the log"; status=no-code; }; \
+	docker exec -i $(IMAGE)-test python - < scripts/check_columns_limit.py || status=no-limit; \
 	docker rm -f $(IMAGE)-test >/dev/null; [ "$$status" = healthy ]
 
 TRIVY = aquasec/trivy:0.58.1

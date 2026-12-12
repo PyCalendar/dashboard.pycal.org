@@ -96,6 +96,12 @@ The container
 ``TIMEOUT``
    The seconds a process of gunicorn may be busy before gunicorn replaces it.
    Default: ``120``.
+``COLUMNS_RATE``
+   The requests per second that choose the columns of a table of pull requests
+   (``col=``) for all visitors who are not signed in together, and a burst of 5
+   more at once. nginx answers the others with ``429 Too Many Requests`` and a
+   page that asks to try again or to sign in; people who are signed in are not
+   limited. Default: ``1``. See :ref:`scrapers`.
 ``FETCH_WORKER``
    Where the background work runs: the webhooks of GitHub, the updates of the
    repositories and what follows them, such as the comments of the message.

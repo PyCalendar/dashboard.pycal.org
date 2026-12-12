@@ -94,6 +94,21 @@ busy time took. For many visitors, raise ``WORKERS``; each process needs about
 60 MB more. The packages loaded when needed go through an import guard, so that
 the threads cannot stop each other while they import them.
 
+.. _scrapers:
+
+Scrapers
+--------
+
+The table of pull requests computes its columns (``col=``) for every pull
+request. ``robots.txt`` keeps crawlers away from such addresses, but scrapers
+that ignore it asked for new combinations of columns many times a second, from
+many addresses, and gunicorn answered nobody else. So nginx lets the requests
+with ``col=`` of all visitors who are not signed in share ``COLUMNS_RATE`` per
+second, by default one, and a burst of five more at once. It answers the others
+with ``429 Too Many Requests`` and a page that asks to try again in a minute or
+to sign in. People who are signed in and the other pages are not limited. nginx keeps no address of a visitor for it: all
+of them count together.
+
 Update
 ======
 

@@ -583,6 +583,24 @@ def test_a_form_sent_while_the_site_starts_comes_back(signed_in, site, github, b
     expect(page.get_by_role("heading", name="iCalendar")).to_be_visible()
 
 
+def test_a_visitor_who_chooses_columns_too_often_may_sign_in(page, site, github, bob):
+    """nginx answers too many requests with col= with docker/busy.html: signing in comes back."""
+    from pathlib import Path
+    from urllib.parse import quote
+
+    pull_request_project(github, bob)
+    busy = (Path(__file__).parents[2] / "docker" / "busy.html").read_text()
+    page.route(
+        re.compile(r"/pull-requests/\?col="),
+        lambda route: route.fulfill(status=429, body=busy, content_type="text/html"),
+    )
+    table = "/projects/icalendar/pull-requests/?col=status~applies~open"
+    page.goto(f"{site}{table}")
+    expect(page.get_by_role("heading", name="Too many visitors choose columns")).to_be_visible()
+    page.get_by_role("link", name="Sign in").click()
+    expect(page).to_have_url(f"{site}/accounts/login/?next={quote(table, safe='')}")
+
+
 def test_download_and_restore_a_backup(signed_in, site, github, bob, tmp_path):
     """The settings save the project as YAML; restoring shows what it changes, then asks."""
     from pycal_dashboard.models import PullRequestFilter

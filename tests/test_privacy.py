@@ -66,6 +66,7 @@ def test_the_detector_finds_what_is_loaded():
         *sorted((ROOT / "static").rglob("*.css")),
         *sorted((ROOT / "static").rglob("*.js")),
         ROOT / "docker" / "starting.html",
+        ROOT / "docker" / "busy.html",
     ],
     ids=lambda path: str(path.relative_to(ROOT)),
 )

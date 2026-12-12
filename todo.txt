@@ -819,3 +819,21 @@ community: where to start, what waits for a review, who contributes.
 - [x] The person: translate the texts of signing up into German and Spanish? Yes: translated
 - [x] The count "N pull requests with a status message" of the Current Message links to the table of pull requests with
       PR Sync on (pull-requests/?col=dashboard~applies~sync)
+- [x] The dashboard is slow (2026-12-12 13:00): the log of the live site (through Sencho, read only) shows a scraper
+      that ignores robots.txt (which disallows ?col=): about 9 requests per second, up to 37 in one second, of
+      /projects/icalendar/pull-requests/ with ever new combinations of col= (labels agentscan:*, Needs triage,
+      ai-suspicion, the description), from about 100 addresses all over the world with rotating browser user agents
+      and referers; 322 of 326 requests 499 (the client gave up), /health/ 503, nginx upstream timed out on /projects/;
+      /robots.txt took 15 s, /about/privacy/ 27 s, /static/ 0.17 s: the queue of gunicorn is full
+- [x] The person: how to protect the site from scrapers that ignore robots.txt: limit the requests with col= of
+      visitors who are not signed in in nginx (429 beyond a few per second for all of them together), so that the
+      other pages and the signed-in people still answer; or a protection in front of Caddy; or only signed-in people
+      may combine columns that are not saved
+- [ ] The log of nginx shows the address of Caddy (172.19.0.4) for every request: set_real_ip_from for the network of
+      Caddy, so that the log shows the address of the visitor
+- [x] The person: solution 1: nginx limits the requests with col= of visitors who are not signed in (COLUMNS_RATE
+      per second for all of them together, a burst of 5; 429 with docker/busy.html, which asks to try again or to
+      sign in and comes back to the table after signing in); make docker-test checks it in the container
+      (scripts/check_columns_limit.py: 14 of 20 refused, none with a session or without col=)
+- [ ] The pull requests get a second row of tabs, as the settings: List (the table as before), Filters, Steps and
+      Synchronization (the content of PR Sync), which leave the top row of tabs of a project
