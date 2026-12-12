@@ -84,8 +84,7 @@ class GitHubTokenRefused(GitHubError):
     Resolve:
         - When the token expired or was revoked, create a new fine-grained token on GitHub and
           set it as ``GITHUB_TOKEN``.
-        - When you want to read the repositories without the GitHub App without a token, remove
-          ``GITHUB_TOKEN``.
+        - When the token was copied incompletely, copy it again into ``GITHUB_TOKEN``.
 
     Context:
         The dashboard reads the repositories without the GitHub App with this token, see
@@ -96,13 +95,31 @@ class GitHubTokenRefused(GitHubError):
     status = 502
 
 
+class GitHubTokenNeeded(GitHubError):
+    """The dashboard has no token to read a repository without the GitHub App.
+
+    This happens when the GitHub App is not installed on the repository and the setting
+    ``GITHUB_TOKEN`` is empty.
+
+    Resolve:
+        - When you may install the GitHub App on the repository, install it.
+        - When you run the dashboard, set ``GITHUB_TOKEN`` to a token of GitHub.
+
+    Context:
+        The dashboard reads GitHub with its GraphQL API, which answers only requests with a
+        token, see :doc:`/reference/settings`.
+    """
+
+    title = _("The dashboard needs a token to read the repository")
+    status = 502
+
+
 class GitHubRateLimited(GitHubError):
     """The dashboard sent more requests to GitHub than GitHub allows in an hour.
 
     Resolve:
-        - When a repository without the GitHub App hits the limit, install the GitHub App on it
-          or set ``GITHUB_TOKEN``: without either, GitHub allows 60 requests an hour for all of
-          them together.
+        - When a repository without the GitHub App hits the limit, install the GitHub App on it:
+          its installation has a limit of its own.
         - Otherwise, wait until GitHub resets the limit, usually within an hour.
 
     Context:

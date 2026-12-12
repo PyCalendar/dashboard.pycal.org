@@ -49,6 +49,40 @@ class GitHubUser(models.Model):
         """The account on GitHub."""
         return f"https://github.com/{self.login}"
 
+    @staticmethod
+    def described(actor: dict | None) -> dict:
+        """An account of GraphQL as the webhooks of GitHub describe it, for :meth:`record`.
+
+        GraphQL names a bot without ``[bot]``, such as ``dependabot``; the webhooks with it:
+        the site keeps it with ``[bot]``, so that it is one account.
+
+        Parameters:
+            actor: The actor of GraphQL: ``__typename``, ``login``, ``avatarUrl``,
+                ``databaseId`` and of a user ``name``; None for a deleted account.
+
+        Returns:
+            ``id``, ``login``, ``avatar_url``, ``type`` and ``name``; empty without an id.
+
+        Examples:
+            >>> GitHubUser.described({"__typename": "Bot", "login": "dependabot", "databaseId": 1})
+            {'id': 1, 'login': 'dependabot[bot]', 'avatar_url': '', 'type': 'Bot', 'name': ''}
+            >>> GitHubUser.described(None)
+            {}
+        """
+        if not actor or not actor.get("databaseId"):
+            return {}
+        kind = str(actor.get("__typename") or "User")
+        login = str(actor.get("login") or "")
+        if kind == "Bot" and not login.endswith("[bot]"):
+            login += "[bot]"
+        return {
+            "id": actor["databaseId"],
+            "login": login,
+            "avatar_url": str(actor.get("avatarUrl") or ""),
+            "type": kind,
+            "name": str(actor.get("name") or ""),
+        }
+
     @classmethod
     def record(
         cls, data: dict, user: AbstractBaseUser | AnonymousUser | None = None

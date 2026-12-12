@@ -110,18 +110,12 @@ class ReviewsData(DataSpec):
         Returns:
             The GitHub user; None without an id, such as for a deleted account.
         """
-        github_id = (data or {}).get("databaseId")
+        described = GitHubUser.described(data)
+        github_id = described.get("id")
         if not github_id:
             return None
         if github_id not in people:
-            people[github_id] = GitHubUser.record(
-                {
-                    "id": github_id,
-                    "login": data.get("login"),
-                    "avatar_url": data.get("avatarUrl"),
-                    "type": data.get("__typename"),
-                }
-            )
+            people[github_id] = GitHubUser.record(described)
         return people[github_id]
 
     def keep(self, issue: Issue, node: dict, people: dict[int, GitHubUser | None]) -> None:

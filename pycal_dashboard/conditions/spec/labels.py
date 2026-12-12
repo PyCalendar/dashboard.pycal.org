@@ -9,6 +9,7 @@ from django.utils.translation import gettext
 from pycal_dashboard.conditions.evidence import Evidence
 from pycal_dashboard.conditions.spec.base import DataSpec
 from pycal_dashboard.github.data_version import DATA_VERSION
+from pycal_dashboard.github.queries import LABELS
 from pycal_dashboard.import_guard import IMPORT_GUARD
 from pycal_dashboard.models import Label
 
@@ -18,6 +19,7 @@ if TYPE_CHECKING:
 
 
 PER_PAGE = 100
+LEAST_PER_PAGE = 25
 
 
 class LabelsData(DataSpec):
@@ -25,7 +27,7 @@ class LabelsData(DataSpec):
 
     The labels of a pull request come with its issue (``RepositoryUpdate.keep`` calls
     :meth:`keep`); :meth:`fetch` reads all labels of the repository, also those that no pull
-    request has.
+    request has, with GraphQL.
     """
 
     id = "labels"
@@ -44,15 +46,11 @@ class LabelsData(DataSpec):
             How many labels it has.
         """
         seen = []
-        for page in range(1, 51):
-            items = client.request(
-                "GET",
-                f"/repos/{repository.full_name}/labels",
-                params={"per_page": PER_PAGE, "page": page},
-            ).json()
-            seen.extend(self.label(repository, item).pk for item in items)
-            if len(items) < PER_PAGE:
-                break
+        owner, name = repository.full_name.split("/", 1)
+        for nodes in client.graphql_pages(
+            LABELS, ("repository", "labels"), PER_PAGE, LEAST_PER_PAGE, owner=owner, name=name
+        ):
+            seen.extend(self.label(repository, node).pk for node in nodes)
         repository.labels.exclude(pk__in=seen).delete()
         return len(seen)
 
@@ -64,7 +62,8 @@ class LabelsData(DataSpec):
 
         Parameters:
             repository: The repository.
-            item: The label: ``id``, ``name``, ``description`` and ``color``.
+            item: The label of GraphQL: ``id``, ``name``, ``description`` and ``color``; or of
+                the REST API, whose ``node_id`` is the ``id`` of GraphQL.
 
         Returns:
             The label.
@@ -74,9 +73,11 @@ class LabelsData(DataSpec):
             "description": str(item.get("description") or "")[:300],
             "color": str(item.get("color") or "")[:6],
         }
+        found = item.get("node_id") or item.get("id")
+        node_id = found[:100] if isinstance(found, str) else ""  # not the number of REST
         renamed = None
-        if item.get("id"):  # GitHub keeps the id of a renamed label
-            renamed = repository.labels.filter(github_id=item["id"]).exclude(name=name).first()
+        if node_id:  # GitHub keeps the id of a renamed label
+            renamed = repository.labels.filter(node_id=node_id).exclude(name=name).first()
         if renamed is not None:
             old = renamed.name
             repository.labels.filter(name=name).exclude(pk=renamed.pk).delete()
@@ -90,21 +91,21 @@ class LabelsData(DataSpec):
         label, _created = Label.objects.update_or_create(
             repository=repository,
             name=name,
-            defaults={"github_id": item.get("id"), **details},
+            defaults={"node_id": node_id, **details},
         )
         return label
 
     @classmethod
-    def keep(cls, issue: Issue, item: dict) -> None:
-        """Keep the labels of an issue or pull request from its item of GitHub.
+    def keep(cls, issue: Issue, labels: list[dict]) -> None:
+        """Keep the labels of an issue or pull request as GraphQL describes them.
 
         Parameters:
             issue: The issue, saved.
-            item: The issue as GitHub lists it, with ``labels``.
+            labels: Its labels of GraphQL.
         """
         labels = [
             cls.label(issue.repository, label)
-            for label in item.get("labels") or []
+            for label in labels
             if isinstance(label, dict) and label.get("name")
         ]
         issue.labels.set(labels)

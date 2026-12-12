@@ -12,4 +12,5 @@ prepare`` queues the updates of its projects at the start after the migration, a
 # 3: the reviews of all pull requests and who closed them
 # 4: the association of the author with the repository (author_association), for its type
 # 5: whether a pull request is a draft (draft)
-DATA_VERSION = 5
+# 6: read with GraphQL: the labels by their node id (node_id), bots with [bot] in their login
+DATA_VERSION = 6

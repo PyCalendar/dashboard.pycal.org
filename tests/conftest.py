@@ -65,6 +65,8 @@ def app_settings(settings, private_key, tmp_path):
     settings.SOCIALACCOUNT_PROVIDERS = settings.SIGN_IN.providers()
     settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
     settings.DOCS_URL = "https://docs.example.org/"
+    # GraphQL needs a token: the repositories without the GitHub App are read with it, as live
+    settings.GITHUB_TOKEN = "site-token"
     return settings
 
 

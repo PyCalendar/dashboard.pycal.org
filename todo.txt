@@ -876,3 +876,11 @@ community: where to start, what waits for a review, who contributes.
       the list of projects) lead to the first tab shown instead of the overview?
 - [ ] The person: translate the texts of Customization (Customization, Show tabs:, the note and The tabs are saved.)
       into German and Spanish?
+- [x] All data queried from GitHub is read with GraphQL, never with the REST API (a design decision); REST only where
+      GraphQL has no endpoint: the GitHub App, its installations and their tokens, the manifest, and the writes.
+      The repository, its issues and pull requests, the labels, the labeled events of the step labels, the lists
+      and searches of a person and the permission of a collaborator are GraphQL queries with names
+      (github/queries.py); the fake GitHub answers no REST read; tests/quality/test_graphql.py; rule in AGENTS.md
+- [x] GraphQL needs a token: without the GitHub App and GITHUB_TOKEN a repository is not read (GitHubTokenNeeded)
+- [x] Labels are known by their node id of GraphQL (Label.node_id, StepLabel.node_id); DATA_VERSION 6 reads all
+      repositories again; bots keep their login with [bot]; the GitHub name of authors is read, too

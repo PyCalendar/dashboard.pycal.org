@@ -335,13 +335,14 @@ def test_a_number_input_makes_its_field():
     assert NumberInput("ratio", "Ratio", maximum=3).describe()["maximum"] == 3
 
 
-def test_without_the_app_reviews_are_not_read(github):
+def test_without_the_app_and_a_token_reviews_are_not_read(github, settings):
+    settings.GITHUB_TOKEN = ""
     github.add_repository(REPO, pulls=1)
     repository = Repository.objects.create(full_name=REPO)
-    assert RepositoryUpdate(repository).run()
+    assert not RepositoryUpdate(repository).run()
     repository.refresh_from_db()
     assert repository.reviews_changed is None and github.graphql_reviews_queries == []
-    assert CONDITIONS["reviews"]({"reviews": 1}).check(Issue.objects.get()) is None
+    assert not Issue.objects.exists()
 
 
 # the columns of the table: the groups Reviews and Author

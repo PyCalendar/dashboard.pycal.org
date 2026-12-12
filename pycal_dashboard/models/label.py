@@ -11,7 +11,8 @@ class Label(models.Model):
     """
 
     repository = models.ForeignKey("Repository", on_delete=models.CASCADE, related_name="labels")
-    github_id = models.BigIntegerField(null=True, blank=True)
+    # the id of GraphQL, such as LA_kwDOABCD; GitHub keeps it when the label is renamed
+    node_id = models.CharField("GitHub node id", max_length=100, blank=True)
     name = models.CharField(max_length=100)
     description = models.CharField(max_length=300, blank=True)
     color = models.CharField(max_length=6, blank=True)  # such as d73a4a, without #

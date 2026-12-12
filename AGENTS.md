@@ -184,6 +184,11 @@ after a change, follow the rule it names instead of changing the test.
   signs in with it). When what it keeps of GitHub changes, raise `DATA_VERSION`
   (`pycal_dashboard/github/data_version.py`) with the migration: the
   repositories are read completely again in the background after it.
+- The site reads all data of GitHub with GraphQL, never with the REST API, which serves only
+  what GraphQL does not have: the GitHub App itself, its installations and their tokens
+  (`AppCheck`, `InstallationToken`, `check_installations`), and the writes, such as of labels
+  and comments. Each query has its name in `pycal_dashboard/github/queries.py`, by which the
+  fake GitHub answers it; `tests/quality/test_graphql.py` checks it.
 - Every update takes the same path, whoever starts it (the button, a webhook, the hourly
   routine, a page that may be out of date): `UpdateQueue` -> `RepositoryUpdate` in the
   background -> the signals of `update_signals.py`. What follows an update is a receiver in

@@ -1,8 +1,9 @@
 """A fake GitHub: the tests never use the network.
 
 The site registers its GitHub App (the conversion of the manifest), reads the app itself
-(``GET /app``) and its installations, and reads repositories: with the token of a person, of an
-installation or without one. The fake logs every request, so tests can check that the site
+(``GET /app``) and its installations with the REST API, and reads all other data with GraphQL:
+with the token of a person, of an installation or of the setting ``GITHUB_TOKEN``. The fake
+answers no REST request that reads data, so that a test fails when the site makes one. The fake logs every request, so tests can check that the site
 writes nothing to GitHub.
 """
 
@@ -44,9 +45,9 @@ class FakeGitHub:
         self.repositories: dict[str, dict] = {}
         self.organizations: list[str] = []  # GET /user/orgs of the person
         self.person_login = "bob"
-        self.issue_requests: list[dict] = []  # the parameters of each GET of the issues
-        self.pull_requests_read: list[int] = []  # the numbers of GET /pulls/<number>
-        self.graphql_queries: list[dict] = []  # the queries of GraphQL: query and variables
+        self.issue_requests: list[dict] = []  # the variables of each query of the issues
+        self.graphql_names: list[str] = []  # the names of all queries of GraphQL, in order
+        self.graphql_queries: list[dict] = []  # the queries of the open pull requests
         self.graphql_reviews_queries: list[dict] = []  # those of the reviews of all
         self.comments: dict[int, dict] = {}  # the comments the app wrote, by their id
 
@@ -195,7 +196,14 @@ class FakeGitHub:
         for label in labels:
             if label["name"] == name:
                 return label
-        label = {"id": 7000 + len(labels), "name": name, "description": description, "color": color}
+        repository_id = self.repositories[full_name.lower()]["id"]
+        label = {
+            "id": 7000 + len(labels),
+            "node_id": f"LA_{repository_id}_{len(labels)}",
+            "name": name,
+            "description": description,
+            "color": color,
+        }
         labels.append(label)
         return label
 
@@ -304,11 +312,14 @@ class FakeGitHub:
         """An account of the REST API as GraphQL describes it."""
         if user is None:
             return None
+        kind = user.get("type", "User")
+        login = user["login"].removesuffix("[bot]") if kind == "Bot" else user["login"]
         return {
-            "__typename": user.get("type", "User"),
-            "login": user["login"],
+            "__typename": kind,
+            "login": login,
             "avatarUrl": user.get("avatar_url", ""),
             "databaseId": user["id"],
+            "name": user.get("name") if kind == "User" else None,
         }
 
     def reviews_page(self, repository: dict, variables: dict) -> httpx.Response:
@@ -350,8 +361,11 @@ class FakeGitHub:
 
     MERGEABLE = {True: "MERGEABLE", False: "CONFLICTING", None: "UNKNOWN"}
 
+    RATE = {"cost": 1, "remaining": 4999, "resetAt": "2026-11-19T13:00:00Z"}
+    READERS = ("admin", "maintain", "write", "triage", "read")
+
     def graphql(self, request: httpx.Request) -> httpx.Response:
-        """The query of the open pull requests of a repository, as GitHub answers it.
+        """A query of GraphQL, as GitHub answers it; each query of the site has its name.
 
         The fake does not parse the query: it answers every field the site may ask for.
         """
@@ -360,19 +374,169 @@ class FakeGitHub:
                 401, json={"message": "This endpoint requires you to be authenticated."}
             )
         body = json.loads(request.content)
-        reviews = "orderBy: {field: UPDATED_AT" in body["query"]  # REVIEWS, else the open ones
-        (self.graphql_reviews_queries if reviews else self.graphql_queries).append(body)
+        found = re.match(r"\s*query (\w+)", body["query"])
+        name = found[1] if found else ""
+        self.graphql_names.append(name)
+        if name == "Reviews":
+            self.graphql_reviews_queries.append(body)
+        if name == "PullRequests":
+            self.graphql_queries.append(body)
         variables = body["variables"]
-        if variables.get("first", 50) > self.graphql_max_first:
+        if name == "Issues":
+            self.issue_requests.append(dict(variables))
+        slow = name in ("PullRequests", "Reviews")  # merging and reviews take GitHub long
+        if slow and variables.get("first", 50) > self.graphql_max_first:
             return httpx.Response(
                 502, text="<html><head><title>502 Bad Gateway</title></head></html>"
             )
+        person = self.token_of(request) == self.PERSON_TOKEN
+        if name == "Organizations":
+            nodes = [{"login": o} for o in self.organizations] if person else []
+            return self.data({"viewer": {"organizations": self.page(nodes, variables)}})
+        if name == "OwnerRepositories":
+            nodes = [self.listed(r) for r in self.repositories_of(variables["owner"])]
+            owner = {"repositories": self.page(nodes, variables)}
+            return self.data({"repositoryOwner": owner})
+        if name == "Search":
+            return self.data({"search": {"nodes": self.search(variables)}})
         repository = self.repositories.get(f"{variables['owner']}/{variables['name']}".lower())
         if repository is None or not self.sees(request, repository):
             error = {"type": "NOT_FOUND", "message": "Could not resolve to a Repository"}
             return httpx.Response(200, json={"data": {"repository": None}, "errors": [error]})
-        if reviews:
-            return self.reviews_page(repository, variables)
+        answer = {
+            "Repository": self.repository_node,
+            "Issues": self.issues_page,
+            "PullRequestItems": self.pull_request_items,
+            "Labels": self.labels_page,
+            "Labeled": self.labeled,
+            "Collaborator": self.collaborator,
+            "Reviews": self.reviews_page,
+            "PullRequests": self.pull_requests_page,
+        }[name](repository, variables)
+        if isinstance(answer, httpx.Response):
+            return answer
+        return self.data({"repository": answer})
+
+    def data(self, data: dict) -> httpx.Response:
+        """The answer of GraphQL with its data and what the query cost."""
+        return httpx.Response(200, json={"data": {"rateLimit": self.RATE, **data}})
+
+    @staticmethod
+    def page(nodes: list, variables: dict) -> dict:
+        """A page of a list of GraphQL: ``after`` is the index of its first node."""
+        start = int(variables.get("after") or 0)
+        size = variables.get("first", 50)
+        more = start + size < len(nodes)
+        return {
+            "pageInfo": {"hasNextPage": more, "endCursor": str(start + size) if more else None},
+            "nodes": nodes[start : start + size],
+        }
+
+    @staticmethod
+    def listed(repository: dict) -> dict:
+        """A repository of GraphQL with the fields of the lists of a person."""
+        return {
+            "databaseId": repository["id"],
+            "nameWithOwner": repository["full_name"],
+            "name": repository["name"],
+            "isPrivate": repository["private"],
+            "description": repository["description"] or None,
+        }
+
+    def repository_node(self, repository: dict, variables: dict) -> dict:
+        open_ = [i for i in repository["issues"] if i["state"] == "open"]
+        pulls = sum("pull_request" in i for i in open_)
+        return {
+            **self.listed(repository),
+            "issues": {"totalCount": len(open_) - pulls},
+            "pullRequests": {"totalCount": pulls},
+        }
+
+    @staticmethod
+    def label_node(label: dict) -> dict:
+        return {k: label[k] for k in ("name", "description", "color")} | {"id": label["node_id"]}
+
+    def item(self, issue: dict) -> dict:
+        """An issue or a pull request as GraphQL describes it (``ITEM`` of the queries)."""
+        merged = (issue.get("pull_request") or {}).get("merged_at")
+        node = {
+            "databaseId": issue["id"],
+            "number": issue["number"],
+            "title": issue["title"],
+            "body": issue["body"] or "",
+            "authorAssociation": issue["author_association"],
+            "state": "MERGED" if merged else issue["state"].upper(),
+            "createdAt": issue["created_at"],
+            "closedAt": issue["closed_at"],
+            "updatedAt": issue["updated_at"],
+            "author": self.actor(issue["user"]) if issue["user"].get("id") else None,
+            "labels": {"nodes": [self.label_node(label) for label in issue["labels"]]},
+        }
+        if "pull_request" in issue:
+            node |= {"isDraft": issue.get("draft", False), "mergedAt": merged}
+        return node
+
+    def issues_page(self, repository: dict, variables: dict) -> dict:
+        """The issues without the pull requests, the oldest change first, with ``since``."""
+        items = sorted(
+            (i for i in repository["issues"] if "pull_request" not in i),
+            key=lambda i: (i["updated_at"], i["number"]),
+        )
+        if variables.get("since"):
+            since = variables["since"].replace("+00:00", "Z")
+            items = [i for i in items if i["updated_at"] >= since]
+        return {"issues": self.page([self.item(i) for i in items], variables)}
+
+    def pull_request_items(self, repository: dict, variables: dict) -> dict:
+        """The pull requests, the last change first."""
+        items = sorted(
+            (i for i in repository["issues"] if "pull_request" in i),
+            key=lambda i: (i["updated_at"], i["number"]),
+            reverse=True,
+        )
+        return {"pullRequests": self.page([self.item(i) for i in items], variables)}
+
+    def labels_page(self, repository: dict, variables: dict) -> dict:
+        nodes = [self.label_node(label) for label in repository["labels"]]
+        return {"labels": self.page(nodes, variables)}
+
+    def labeled(self, repository: dict, variables: dict) -> dict:
+        """The labels added to an issue or a pull request, the oldest first."""
+        issue = repository["issues"][variables["number"] - 1]
+        nodes = [
+            {"label": event["label"]}
+            for event in issue.get("events", [])
+            if event["event"] == "labeled"
+        ]
+        return {"issueOrPullRequest": {"timelineItems": {"nodes": nodes[-100:]}}}
+
+    def collaborator(self, repository: dict, variables: dict) -> dict:
+        role = repository["collaborators"].get(variables["login"], "none")
+        edges = [{"permission": role.upper()}] if role in self.READERS else []
+        return {"collaborators": {"edges": edges}}
+
+    def search(self, variables: dict) -> list[dict]:
+        """The search of repositories or of accounts."""
+        words = variables["words"].split()
+        if variables["type"] == "USER":  # the accounts of the fake: of issues, reviews, ...
+            text = words[0].lower()
+            return [
+                {"login": account["login"]}
+                for login, account in self.known_accounts()
+                if text in login
+            ][: variables["first"]]
+        text = next((w for w in words if ":" not in w), "").lower()
+        user = next((w[5:] for w in words if w.startswith("user:")), "").lower()
+        return [
+            {"nameWithOwner": r["full_name"]}
+            for r in self.repositories.values()
+            if not r["private"]
+            and text in r["name"].lower()
+            and (not user or r["owner"]["login"].lower() == user)
+        ][: variables["first"]]
+
+    def pull_requests_page(self, repository: dict, variables: dict) -> dict:
+        """The open pull requests with what the conditions need."""
         pulls = [i for i in repository["issues"] if "pull" in i and i["state"] == "open"]
         start = int(variables.get("after") or 0)
         size = variables.get("first", 50)
@@ -400,19 +564,8 @@ class FakeGitHub:
                 }
             )
         more = start + size < len(pulls)
-        data = {
-            "rateLimit": {"cost": 1, "remaining": 4999, "resetAt": "2026-11-19T13:00:00Z"},
-            "repository": {
-                "pullRequests": {
-                    "pageInfo": {
-                        "hasNextPage": more,
-                        "endCursor": str(start + size) if more else None,
-                    },
-                    "nodes": nodes,
-                }
-            },
-        }
-        return httpx.Response(200, json={"data": data})
+        info = {"hasNextPage": more, "endCursor": str(start + size) if more else None}
+        return {"pullRequests": {"pageInfo": info, "nodes": nodes}}
 
     @staticmethod
     def public(repository: dict) -> dict:
@@ -421,20 +574,6 @@ class FakeGitHub:
             for k, v in repository.items()
             if k not in ("pulls", "installation", "collaborators", "issues", "labels", "checks")
         }
-
-    def issues_of(self, request: httpx.Request, repository: dict) -> httpx.Response:
-        """A page of the issues and pull requests, as GitHub lists them, with ``since``."""
-        params = request.url.params
-        items = sorted(repository["issues"], key=lambda i: (i["updated_at"], i["number"]))
-        items = [{k: v for k, v in i.items() if k != "pull"} for i in items]
-        if params.get("state", "open") != "all":
-            items = [i for i in items if i["state"] == params.get("state", "open")]
-        if params.get("since"):
-            since = params["since"].replace("+00:00", "Z")
-            items = [i for i in items if i["updated_at"] >= since]
-        per_page, page = int(params.get("per_page", 30)), int(params.get("page", 1))
-        self.issue_requests.append(dict(params))
-        return httpx.Response(200, json=items[(page - 1) * per_page : page * per_page])
 
     def token_of(self, request: httpx.Request) -> str:
         return request.headers.get("Authorization", "").removeprefix("Bearer ").strip()
@@ -589,38 +728,8 @@ class FakeGitHub:
                         label[key] = fields.get(key, label[key])
                     return httpx.Response(200, json=label)
             return httpx.Response(404, json={"message": "Not Found"})
-        match = re.fullmatch(r"/repos/([^/]+/[^/]+)/issues/(\d+)/events", path)
-        if request.method == "GET" and match:
-            issue = self.repositories[match[1].lower()]["issues"][int(match[2]) - 1]
-            return httpx.Response(200, json=issue.get("events", []))
         if request.method != "GET":
             return None
-        person = token == self.PERSON_TOKEN
-        if path == "/user/orgs" and person:
-            return httpx.Response(200, json=[{"login": o} for o in self.organizations])
-        if path == "/user/repos" and person:
-            return httpx.Response(200, json=self.repositories_of(self.person_login))
-        match = re.fullmatch(r"/(?:orgs|users)/([^/]+)/repos", path)
-        if match:
-            if path.startswith("/orgs/") and match[1] not in self.organizations:
-                return httpx.Response(404, json={"message": "Not Found"})
-            return httpx.Response(200, json=self.repositories_of(match[1]))
-        if path == "/search/users":  # the accounts of the fake: of issues, reviews, add_account
-            text = request.url.params.get("q", "").split()[0].lower()
-            items = [account for login, account in self.known_accounts() if text in login]
-            return httpx.Response(200, json={"total_count": len(items), "items": items[:10]})
-        if path == "/search/repositories":
-            words = request.url.params.get("q", "").split()
-            text = next((w for w in words if ":" not in w), "").lower()
-            user = next((w[5:] for w in words if w.startswith("user:")), "").lower()
-            items = [
-                self.public(r)
-                for r in self.repositories.values()
-                if not r["private"]
-                and text in r["name"].lower()
-                and (not user or r["owner"]["login"].lower() == user)
-            ]
-            return httpx.Response(200, json={"total_count": len(items), "items": items})
         match = re.fullmatch(r"/repos/([^/]+/[^/]+)(/.*)?", path)
         if not match:
             return None
@@ -635,47 +744,4 @@ class FakeGitHub:
                 i for i in self.installations if i["id"] == repository["installation"]
             )
             return httpx.Response(200, json=installation)
-        if not self.sees(request, repository):
-            return httpx.Response(404, json={"message": "Not Found"})
-        if rest == "":
-            return httpx.Response(200, json=self.public(repository))
-        if rest == "/pulls":
-            pulls = repository["pulls"]
-            page = int(request.url.params.get("page", 1))
-            headers = {}
-            if pulls > 1 and request.url.params.get("per_page") == "1":
-                base = f"https://api.github.com{path}?state=open&per_page=1"
-                headers["link"] = (
-                    f'<{base}&page={page + 1}>; rel="next", <{base}&page={pulls}>; rel="last"'
-                )
-            return httpx.Response(
-                200, json=[{"number": n} for n in range(min(pulls, 1))], headers=headers
-            )
-        if rest == "/issues":
-            return self.issues_of(request, repository)
-        if rest == "/labels":
-            page = int(request.url.params.get("page", 1))
-            per_page = int(request.url.params.get("per_page", 30))
-            labels = repository["labels"][(page - 1) * per_page : page * per_page]
-            return httpx.Response(200, json=labels)
-        match = re.fullmatch(r"/pulls/(\d+)", rest)
-        if match:
-            issue = next((i for i in repository["issues"] if i["number"] == int(match[1])), None)
-            if issue is None or "pull" not in issue:
-                return httpx.Response(404, json={"message": "Not Found"})
-            self.pull_requests_read.append(int(match[1]))
-            data = {k: v for k, v in issue.items() if k not in ("pull", "pull_request")}
-            return httpx.Response(200, json={**data, **issue["pull"]})
-        match = re.fullmatch(r"/commits/([0-9a-z]+)/(check-runs|status)", rest)
-        if match:
-            runs, status = repository["checks"].get(
-                match[1], ([], {"state": "pending", "total_count": 0})
-            )
-            if match[2] == "check-runs":
-                return httpx.Response(200, json={"total_count": len(runs), "check_runs": runs})
-            return httpx.Response(200, json=status)
-        match = re.fullmatch(r"/collaborators/([^/]+)/permission", rest)
-        if match:
-            role = repository["collaborators"].get(match[1], "none")
-            return httpx.Response(200, json={"permission": role})
         return None

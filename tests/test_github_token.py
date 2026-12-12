@@ -1,7 +1,7 @@
 """The setting GITHUB_TOKEN: repositories without the GitHub App are read with it.
 
-Without a token GitHub allows 60 requests an hour for all of them together and no GraphQL; with
-it, the site also reads the data of their pull requests, as with the app.
+The site reads GitHub with GraphQL, which needs a token: without the app and the setting, such a
+repository is not read; with the setting, it is read as with the app.
 """
 
 import pytest
@@ -34,14 +34,16 @@ def tokens(github) -> set[str]:
     }
 
 
-def test_without_the_setting_public_repositories_are_read_without_a_token(
+def test_without_the_setting_repositories_without_the_app_are_not_read(
     github, repository, settings
 ):
     settings.GITHUB_TOKEN = ""
-    assert RepositoryUpdate(repository).run()
-    assert tokens(github) == {""}
+    assert not RepositoryUpdate(repository).run()
+    assert tokens(github) == set() and github.graphql_names == []
     assert not repository.details_readable
-    assert github.graphql_queries == [] and github.graphql_reviews_queries == []
+    repository.refresh_from_db()
+    assert repository.error_code == "GitHubTokenNeeded"
+    assert repository.error_detail == REPO
 
 
 def test_with_the_setting_the_repositories_without_the_app_are_read_with_it(

@@ -45,11 +45,10 @@ Leave these empty and register the app on the site, see
    Only for GitHub Enterprise Server. Default: ``https://api.github.com``.
 ``GITHUB_TOKEN``
    A token that reads the repositories without the GitHub App, so that projects
-   can analyse public repositories that nobody installed the app on. Without a
-   token, GitHub allows 60 requests an hour for all of them together and the
-   site reads only their issues and pull requests; with one, it also reads the
-   checks, reviews and conflicts of their pull requests (GraphQL needs a
-   token). Create a fine-grained personal access token on GitHub
+   can analyse public repositories that nobody installed the app on. The site
+   reads GitHub with GraphQL, which answers only requests with a token: without
+   one, the repositories without the app are not read and show
+   :class:`~pycal_dashboard.errors.github.GitHubTokenNeeded`. Create a fine-grained personal access token on GitHub
    (*Settings → Developer settings → Personal access tokens*) with access to
    *Public repositories* only: it reads, nothing more. The labels and comments
    of steps and of the message still need the GitHub App. When GitHub refuses

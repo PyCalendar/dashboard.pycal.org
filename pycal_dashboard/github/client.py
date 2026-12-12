@@ -201,6 +201,7 @@ class GitHubClient:
 
         Raises:
             GitHubUnavailable: GitHub gave up also on the smallest page.
+            GitHubNotFound: The data has no list at the path.
         """
         after = None
         for _page in range(MAX_GRAPHQL_PAGES):
@@ -212,7 +213,9 @@ class GitHubClient:
                 first = max(least, first // 2)
                 continue
             for key in path:
-                data = data[key]
+                data = data.get(key) if isinstance(data, dict) else None
+            if data is None:  # such as an account of that name that GitHub does not have
+                raise GitHubNotFound(f"GraphQL: no {'.'.join(path)}")
             yield data["nodes"]
             if not data["pageInfo"]["hasNextPage"]:
                 return

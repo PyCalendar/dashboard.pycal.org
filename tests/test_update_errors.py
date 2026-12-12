@@ -4,6 +4,7 @@ import pytest
 
 from pycal_dashboard import errors
 from pycal_dashboard.github.client import GitHubClient
+from pycal_dashboard.github.queries import REPOSITORY
 from pycal_dashboard.models import Installation, PullRequestState, Repository
 from pycal_dashboard.services.project_editor import ProjectEditor
 from pycal_dashboard.services.repository_update import RepositoryUpdate
@@ -44,7 +45,8 @@ def test_github_recovers_while_asked_again(github, monkeypatch):
 
     monkeypatch.setattr(github, "handle", flaky)
     github.add_repository("o/r")
-    assert GitHubClient().request("GET", "/repos/o/r").json()["full_name"] == "o/r"
+    answer = GitHubClient("site-token").graphql(REPOSITORY, owner="o", name="r")
+    assert answer["repository"]["nameWithOwner"] == "o/r"
 
 
 def test_a_slow_page_of_graphql_is_asked_again_smaller(github):

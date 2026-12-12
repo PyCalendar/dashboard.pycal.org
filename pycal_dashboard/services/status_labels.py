@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import logging
-import re
 from typing import TYPE_CHECKING
 
 from pycal_dashboard.actions import LabelAdded, LabelRemoved, StepLabelDeleted, StepLabelSaved
 from pycal_dashboard.github.installation_token import InstallationToken
+from pycal_dashboard.github.queries import LABELED
 from pycal_dashboard.models import (
     Issue,
     Label,
@@ -29,7 +29,6 @@ if TYPE_CHECKING:
     from pycal_dashboard.models import PullRequestStep, Repository
 
 log = logging.getLogger(__name__)
-NEXT_OR_LAST = re.compile(r'<([^>]+)>;\s*rel="last"')
 
 
 class StatusLabels:
@@ -86,7 +85,7 @@ class StatusLabels:
         """
         found = StepLabel.objects.filter(repository=repository, step__project=self.project)
         for saved in found.select_related("step"):
-            label = repository.labels.filter(github_id=saved.github_id).first()
+            label = repository.labels.filter(node_id=saved.node_id).first()
             if label is not None:
                 try:
                     StepLabelDeleted(repository, saved.step, label.name).run()
@@ -110,10 +109,10 @@ class StatusLabels:
         """
         names = {}
         known = {found.step_id: found for found in StepLabel.objects.filter(repository=repository)}
-        labels = {label.github_id: label for label in repository.labels.all() if label.github_id}
+        labels = {label.node_id: label for label in repository.labels.all() if label.node_id}
         for step in self.steps:
             saved = known.get(step.pk)
-            label = labels.get(saved.github_id) if saved and saved.github_id else None
+            label = labels.get(saved.node_id) if saved and saved.node_id else None
             if saved and label:  # what changed on GitHub changes the step
                 changed = []
                 if label.name != saved.name:
@@ -140,7 +139,7 @@ class StatusLabels:
             StepLabel.objects.update_or_create(
                 step=step,
                 repository=repository,
-                defaults={"github_id": label.github_id, "name": name, "color": color},
+                defaults={"node_id": label.node_id, "name": name, "color": color},
             )
             names[step.pk] = name
         return names
@@ -170,10 +169,10 @@ class StatusLabels:
         old = label.name if label else ""
         action = StepLabelSaved(repository, step, name, color, text, old=old)
         action.run()
-        github_id = action.label.get("id") or (label.github_id if label else None)
+        node_id = action.label.get("node_id") or (label.node_id if label else "")
         if label is None:
             label = Label(repository=repository)
-        label.github_id, label.name, label.color, label.description = github_id, name, color, text
+        label.node_id, label.name, label.color, label.description = node_id, name, color, text
         label.save()
         return label
 
@@ -186,9 +185,9 @@ class StatusLabels:
         """
         steps = {step.pk: step for step in self.steps}
         by_id = {
-            found.github_id: steps[found.step_id]
+            found.node_id: steps[found.step_id]
             for found in StepLabel.objects.filter(repository=repository, step__in=self.steps)
-            if found.github_id and found.step_id in names
+            if found.node_id and found.step_id in names
         }
         synced = set(
             PullRequestComment.objects.filter(project=self.project).values_list("issue", flat=True)
@@ -205,8 +204,8 @@ class StatusLabels:
                 place = PullRequestPlace.objects.create(
                     project=self.project, issue=issue, step=assignment.step_of(issue, False)
                 )
-            ids = [found.github_id for found in issue.labels.all()]
-            on = [by_id[github_id] for github_id in ids if github_id in by_id]
+            ids = [found.node_id for found in issue.labels.all()]
+            on = [by_id[node_id] for node_id in ids if node_id in by_id]
             if len(on) > 1:  # the one added last stays
                 keep = self.newest(issue, {names[step.pk]: step for step in on}) or on[-1]
                 for step in on:
@@ -254,14 +253,19 @@ class StatusLabels:
             The step; None when its events do not say.
         """
         client = InstallationToken.client(issue.repository.installation.github_id)
-        path = f"/repos/{issue.repository.full_name}/issues/{issue.number}/events"
+        owner, repository = issue.repository.full_name.split("/", 1)
         try:
-            answer = client.request("GET", path, params={"per_page": 100})
-            last = NEXT_OR_LAST.search(answer.headers.get("link", ""))
-            events = (client.request("GET", last[1]) if last else answer).json()
+            data = client.graphql(LABELED, owner=owner, name=repository, number=issue.number)
+            events = data["repository"]["issueOrPullRequest"]["timelineItems"]["nodes"]
         except Exception:
             log.exception("%s: its events could not be read", issue)
             return None
+        lower = {name.lower(): step for name, step in labels.items()}
+        for event in reversed(events):
+            name = str((event.get("label") or {}).get("name", "")).lower()
+            if name in lower:
+                return lower[name]
+        return None
         lower = {name.lower(): step for name, step in labels.items()}
         for event in reversed(events):
             name = str((event.get("label") or {}).get("name", "")).lower()

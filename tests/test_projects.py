@@ -532,12 +532,13 @@ def test_nothing_added_reads_nothing(client, project, bob, repositories):
     assert not UpdateJob.objects.exists()
 
 
-def test_the_update_reads_without_a_token_when_the_app_is_missing(project, repositories):
+def test_the_update_reads_with_the_token_when_the_app_is_missing(project, repositories):
     project.repositories.add(Repository.objects.create(full_name="PyCalendar/plann"))
     UpdateQueue.add(project)
     UpdateQueue.work()
-    pulls = [r for r in repositories.requests if r.url.path.endswith("/plann/pulls")]
-    assert pulls and "Authorization" not in pulls[0].headers
+    queries = [r for r in repositories.requests if b'"plann"' in r.content]
+    assert queries and {r.url.path for r in queries} == {"/graphql"}
+    assert {r.headers["Authorization"] for r in queries} == {"Bearer site-token"}
 
 
 def test_a_repository_that_cannot_be_read(client, project, repositories):
@@ -573,13 +574,13 @@ def test_a_stuck_job_is_taken_again(project):
     assert job.done == 0 and UpdateQueue.claim() is None
 
 
-def test_the_number_of_pull_requests_comes_from_the_last_page():
-    class Answer:
-        headers = {
-            "link": '<https://api.github.com/x?page=2>; rel="next", <https://api.github.com/x?per_page=1&page=17>; rel="last"'
-        }
-
-    assert RepositoryUpdate.count(Answer()) == 17
+def test_the_open_issues_and_pull_requests_are_counted_by_github(github):
+    github.add_repository("PyCalendar/many", issues=3, pulls=2)
+    github.add_issue("PyCalendar/many", "Done", state="closed")
+    repository = Repository.objects.create(full_name="PyCalendar/many")
+    assert RepositoryUpdate(repository).run()
+    repository.refresh_from_db()
+    assert (repository.open_issues, repository.open_pull_requests) == (3, 2)
 
 
 def test_the_worker_starts_once(monkeypatch, project):

@@ -5,6 +5,7 @@ import re
 from pycal_dashboard.errors import GitHubNotFound, RepositoryNameInvalid, RepositoryNotFound
 from pycal_dashboard.github.installation_token import InstallationToken
 from pycal_dashboard.github.person_client import PersonClient
+from pycal_dashboard.github.queries import COLLABORATOR, REPOSITORY
 from pycal_dashboard.models import Repository
 
 from .installation_store import InstallationStore
@@ -91,23 +92,23 @@ class RepositoryLookup:
         if installation is None:
             raise RepositoryNotFound(full_name)
         client = InstallationToken.client(installation["id"])
+        owner, name = full_name.split("/", 1)
         try:
-            data = client.request("GET", f"/repos/{full_name}").json()
-            permission = client.request(
-                "GET", f"/repos/{full_name}/collaborators/{self.person.login}/permission"
-            ).json()
+            node = client.graphql(REPOSITORY, owner=owner, name=name)["repository"]
+            found = client.graphql(COLLABORATOR, owner=owner, name=name, login=self.person.login)
         except GitHubNotFound as error:
             raise RepositoryNotFound(full_name) from error
-        if permission.get("permission") not in READERS:
+        edges = ((found["repository"] or {}).get("collaborators") or {}).get("edges") or []
+        if node is None or not any(str(e.get("permission")).lower() in READERS for e in edges):
             raise RepositoryNotFound(full_name)
-        return data
+        return PersonClient.described(node)
 
     @staticmethod
     def record(data: dict, installation: dict | None = None) -> Repository:
         """Record a repository as GitHub describes it.
 
         Parameters:
-            data: The repository, from ``GET /repos/{owner}/{name}``.
+            data: The repository, as ``PersonClient.described`` gives it.
             installation: The installation of the GitHub App on it, None if there is none.
 
         Returns:

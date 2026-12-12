@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import logging
-import re
-from typing import TYPE_CHECKING
 
 from django.conf import settings
 from django.db import transaction
@@ -12,34 +10,42 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from pycal_dashboard.conditions import DATA_SPECS, LabelsData
-from pycal_dashboard.errors import DashboardError, GitHubTokenRefused, translate
+from pycal_dashboard.errors import (
+    DashboardError,
+    GitHubNotFound,
+    GitHubTokenNeeded,
+    GitHubTokenRefused,
+    translate,
+)
 from pycal_dashboard.github.client import GitHubClient
 from pycal_dashboard.github.data_version import DATA_VERSION
 from pycal_dashboard.github.installation_token import InstallationToken
-from pycal_dashboard.github.queries import PULL_REQUESTS
+from pycal_dashboard.github.queries import (
+    PULL_REQUEST_ITEMS,
+    PULL_REQUESTS,
+    REPOSITORY,
+    issues_query,
+)
 from pycal_dashboard.models import GitHubUser, Issue, Repository
 from pycal_dashboard.update_signals import repository_updated
 
 from .installation_store import InstallationStore
 
-if TYPE_CHECKING:
-    import httpx
-
-LAST_PAGE = re.compile(r'[?&]page=(\d+)[^>]*>;\s*rel="last"')
 log = logging.getLogger(__name__)
-PER_PAGE = 100  # the most that GitHub gives on a page
+# the issues or pull requests of a page of GraphQL, each with its labels; down to the least
+PER_PAGE = 50
+LEAST_PER_PAGE = 10
 # the open pull requests of a page of GraphQL; down to the least when GitHub gives up
 PULL_REQUESTS_PER_PAGE = 20
 MIN_PULL_REQUESTS_PER_PAGE = 5
-MAX_PAGES = 500  # 50 000 issues and pull requests of a repository at most
 
 
 class RepositoryUpdate:
     """One update of a repository, in the background (``UpdateJob``).
 
     With the GitHub App installed on it, the site reads with the token of the installation, also
-    private repositories; else with the token of the setting ``GITHUB_TOKEN``, or without a token,
-    which sees public repositories.
+    private repositories; else with the token of the setting ``GITHUB_TOKEN``, which sees public
+    repositories. It reads with GraphQL, which needs a token.
 
     The issues and pull requests are read completely the first time and when the version of what
     the site keeps of GitHub is newer (:data:`DATA_VERSION`); else only those that changed since
@@ -55,26 +61,16 @@ class RepositoryUpdate:
         self.repository = repository
         self.people: dict[int, GitHubUser | None] = {}  # the authors recorded, by their id
         self.read_completely = False  # whether this update read all issues, see issues()
-
-    @staticmethod
-    def count(response: httpx.Response) -> int:
-        """The number of items of a list of GitHub read with one item per page.
-
-        Parameters:
-            response: The answer to a request with ``per_page=1``.
-
-        Returns:
-            The number of items: the number of the last page.
-        """
-        found = LAST_PAGE.search(response.headers.get("link", ""))
-        return int(found[1]) if found else len(response.json())
+        self.changed = None  # when the last issue that this update read changed
 
     def client(self) -> GitHubClient:
         """The client that reads the repository, and its installation recorded.
 
         Returns:
-            A client with the token of the installation, else with ``GITHUB_TOKEN``, else without
-            a token.
+            A client with the token of the installation, else with ``GITHUB_TOKEN``.
+
+        Raises:
+            GitHubTokenNeeded: Neither the GitHub App nor ``GITHUB_TOKEN`` can read it.
         """
         installation = InstallationToken.installation_of(self.repository.full_name)
         self.repository.installation = (
@@ -84,7 +80,7 @@ class RepositoryUpdate:
             return InstallationToken.client(installation["id"])
         if settings.GITHUB_TOKEN:
             return GitHubClient(settings.GITHUB_TOKEN, refused=GitHubTokenRefused)
-        return GitHubClient()
+        raise GitHubTokenNeeded(self.repository.full_name)
 
     def run(self) -> bool:
         """Read the repository and keep what GitHub says, or the error.
@@ -95,14 +91,10 @@ class RepositoryUpdate:
         repository = self.repository
         try:
             client = self.client()
-            data = client.request("GET", f"/repos/{repository.full_name}").json()
-            pulls = self.count(
-                client.request(
-                    "GET",
-                    f"/repos/{repository.full_name}/pulls",
-                    params={"state": "open", "per_page": 1},
-                )
-            )
+            owner, name = repository.full_name.split("/", 1)
+            data = client.graphql(REPOSITORY, owner=owner, name=name)["repository"]
+            if data is None:
+                raise GitHubNotFound(f"GraphQL: no repository {repository.full_name}")
             self.issues(client)
             for spec in DATA_SPECS:  # what the conditions need, which the app may read
                 if spec.enabled(self.granted()):
@@ -116,13 +108,12 @@ class RepositoryUpdate:
             return False
         if self.read_completely:  # all data of this version, also of the pull requests
             repository.data_version = DATA_VERSION
-        repository.full_name = data.get("full_name") or repository.full_name  # renamed
-        repository.github_id = data.get("id") or repository.github_id
-        repository.private = bool(data.get("private"))
+        repository.full_name = data.get("nameWithOwner") or repository.full_name  # renamed
+        repository.github_id = data.get("databaseId") or repository.github_id
+        repository.private = bool(data.get("isPrivate"))
         repository.description = data.get("description") or ""
-        # GitHub counts the open pull requests among the open issues
-        repository.open_pull_requests = pulls
-        repository.open_issues = max(0, int(data.get("open_issues_count") or 0) - pulls)
+        repository.open_pull_requests = int(data["pullRequests"]["totalCount"])
+        repository.open_issues = int(data["issues"]["totalCount"])
         repository.error_code = repository.error_detail = ""
         repository.error_at = None
         repository.updated = timezone.now()
@@ -140,7 +131,9 @@ class RepositoryUpdate:
 
         After a complete reading, those that GitHub no longer has, such as deleted or
         transferred ones, are removed; when the whole update works, the repository has the data
-        of :data:`DATA_VERSION`.
+        of :data:`DATA_VERSION`. Otherwise only those changed since the last update are read:
+        the issues with the filter ``since`` of GraphQL, the pull requests the last changed
+        first, until one that changed before.
 
         Parameters:
             client: The client that reads the repository.
@@ -150,77 +143,108 @@ class RepositoryUpdate:
         """
         repository = self.repository
         complete = self.complete()
-        params = {"state": "all", "sort": "updated", "direction": "asc", "per_page": PER_PAGE}
-        if not complete:
-            params["since"] = repository.issues_changed.isoformat()
+        since = None if complete else repository.issues_changed
+        owner, name = repository.full_name.split("/", 1)
         seen: set[int] = set()
         # without any issue yet, the next update reads what changed from the start of this one
         started = timezone.now()
-        changed = repository.issues_changed
-        for page in range(1, MAX_PAGES + 1):
-            items = client.request(
-                "GET", f"/repos/{repository.full_name}/issues", params={**params, "page": page}
-            ).json()
-            with transaction.atomic():
-                for item in items:
-                    issue = self.keep(item)
-                    seen.add(issue.number)
-                    if issue.changed and (changed is None or issue.changed > changed):
-                        changed = issue.changed
-            if len(items) < PER_PAGE:
+        self.changed = repository.issues_changed
+        variables = {"since": since.isoformat()} if since else {}
+        for nodes in client.graphql_pages(
+            issues_query(since is not None),
+            ("repository", "issues"),
+            PER_PAGE,
+            LEAST_PER_PAGE,
+            owner=owner,
+            name=name,
+            **variables,
+        ):
+            seen.update(self.keep_all(nodes))
+        for nodes in client.graphql_pages(
+            PULL_REQUEST_ITEMS,
+            ("repository", "pullRequests"),
+            PER_PAGE,
+            LEAST_PER_PAGE,
+            owner=owner,
+            name=name,
+        ):
+            changed = [n for n in nodes if not since or parse_datetime(n["updatedAt"]) >= since]
+            seen.update(self.keep_all(changed, pull_request=True))
+            if len(changed) < len(nodes):  # the last changed first: the rest changed before
                 break
         with transaction.atomic():
             if complete:
                 repository.issues.exclude(number__in=seen).delete()
                 self.read_completely = True  # the version follows when all of the update worked
-            repository.issues_changed = changed or started
+            repository.issues_changed = self.changed or started
             repository.save(update_fields=["issues_changed"])
         return len(seen)
 
-    def keep(self, item: dict) -> Issue:
-        """Keep an issue or a pull request as GitHub describes it.
+    def keep_all(self, nodes: list[dict], pull_request: bool = False) -> list[int]:
+        """Keep a page of issues or pull requests, and when the last of them changed.
 
         Parameters:
-            item: An issue of the list of GitHub; a pull request has ``pull_request``.
+            nodes: The issues or pull requests of GraphQL.
+            pull_request: Whether they are pull requests.
+
+        Returns:
+            Their numbers.
+        """
+        numbers = []
+        with transaction.atomic():
+            for node in nodes:
+                issue = self.keep(node, pull_request)
+                numbers.append(issue.number)
+                if issue.changed and (self.changed is None or issue.changed > self.changed):
+                    self.changed = issue.changed
+        return numbers
+
+    def keep(self, node: dict, pull_request: bool = False) -> Issue:
+        """Keep an issue or a pull request as GraphQL describes it.
+
+        Parameters:
+            node: An issue or a pull request of GraphQL (``ITEM`` of the queries).
+            pull_request: Whether it is a pull request, with ``isDraft`` and ``mergedAt``.
 
         Returns:
             The issue, saved.
         """
-        pull_request = item.get("pull_request") or None
-        merged = (pull_request or {}).get("merged_at")
+        merged = node.get("mergedAt")
+        closed = node.get("closedAt")
         issue, _created = Issue.objects.update_or_create(
             repository=self.repository,
-            number=int(item["number"]),
+            number=int(node["number"]),
             defaults={
-                "github_id": item.get("id"),
-                "pull_request": pull_request is not None,
-                "title": str(item.get("title") or "")[:500],
-                "author": self.author(item.get("user") or {}),
-                "description": str(item.get("body") or ""),
-                "author_association": str(item.get("author_association") or "")[:30],
-                "draft": bool(item.get("draft")),
-                "state": Issue.CLOSED if item.get("state") == "closed" else Issue.OPEN,
-                "created": parse_datetime(item["created_at"]),
-                "closed": parse_datetime(item["closed_at"]) if item.get("closed_at") else None,
+                "github_id": node.get("databaseId"),
+                "pull_request": pull_request,
+                "title": str(node.get("title") or "")[:500],
+                "author": self.author(node.get("author")),
+                "description": str(node.get("body") or ""),
+                "author_association": str(node.get("authorAssociation") or "")[:30],
+                "draft": bool(node.get("isDraft")),
+                "state": Issue.OPEN if node.get("state") == "OPEN" else Issue.CLOSED,
+                "created": parse_datetime(node["createdAt"]),
+                "closed": parse_datetime(closed) if closed else None,
                 "merged": parse_datetime(merged) if merged else None,
-                "changed": parse_datetime(item["updated_at"]) if item.get("updated_at") else None,
+                "changed": parse_datetime(node["updatedAt"]) if node.get("updatedAt") else None,
             },
         )
-        LabelsData.keep(issue, item)
+        LabelsData.keep(issue, (node.get("labels") or {}).get("nodes") or [])
         return issue
 
-    def author(self, data: dict) -> GitHubUser | None:
+    def author(self, actor: dict | None) -> GitHubUser | None:
         """The GitHub user who created an issue, recorded once in an update.
 
         Parameters:
-            data: The ``user`` of the issue.
+            actor: The ``author`` of GraphQL; None for a deleted account.
 
         Returns:
             The GitHub user, None if GitHub does not say.
         """
+        data = GitHubUser.described(actor)
         github_id = data.get("id")
         if github_id not in self.people:
-            self.people[github_id] = GitHubUser.record(data)
+            self.people[github_id] = GitHubUser.record(data) if github_id else None
         return self.people[github_id]
 
     def granted(self) -> dict[str, str] | None:

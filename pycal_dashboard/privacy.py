@@ -174,7 +174,7 @@ MODELS = {
     ),
     "pycal_dashboard.StepLabel": (
         None,
-        {"id", "step", "repository", "github_id", "name", "color", "updated"},
+        {"id", "step", "repository", "node_id", "name", "color", "updated"},
     ),
     "pycal_dashboard.StepSkip": ("projects", {"id", "step", "issue", "user", "reason", "created"}),
     "pycal_dashboard.CheckSkip": (
@@ -237,7 +237,7 @@ MODELS = {
     ),
     "pycal_dashboard.Label": (
         None,
-        {"id", "repository", "github_id", "name", "description", "color"},
+        {"id", "repository", "node_id", "name", "description", "color"},
     ),
     "pycal_dashboard.PullRequestState": (
         None,

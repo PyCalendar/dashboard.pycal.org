@@ -246,7 +246,7 @@ def test_a_label_made_with_the_prefix_is_renamed_to_the_name_of_the_step(github,
     StepLabel.objects.create(
         step=review,
         repository=repository,
-        github_id=Label.objects.get(repository=repository, name="Step: Review").github_id,
+        node_id=Label.objects.get(repository=repository, name="Step: Review").node_id,
         name="Step: Review",
         color="ededed",
     )

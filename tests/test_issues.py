@@ -88,7 +88,44 @@ def test_many_issues_are_read_page_by_page(github):
     repository = Repository.objects.create(full_name="big/one")
     assert RepositoryUpdate(repository).run()
     assert Issue.objects.count() == PER_PAGE + 5
-    assert [r["page"] for r in github.issue_requests] == ["1", "2"]
+    assert [r["after"] for r in github.issue_requests] == [None, str(PER_PAGE)]
+
+
+def test_the_next_update_stops_at_the_pull_requests_read_before(github):
+    """GraphQL lists the pull requests the last changed first, without ``since``."""
+    github.add_repository("big/one")
+    for number in range(PER_PAGE + 5):
+        changed = f"2026-10-20T{number // 60:02d}:{number % 60:02d}:00Z"
+        github.add_issue("big/one", f"Change {number}", pull_request=True, updated=changed)
+    repository = Repository.objects.create(full_name="big/one")
+    assert RepositoryUpdate(repository).run()
+    assert github.graphql_names.count("PullRequestItems") == 2  # all of them: two pages
+    github.graphql_names.clear()
+    pull = github.repositories["big/one"]["issues"][3]
+    pull["title"] = "Changed on GitHub"
+    github.touch(pull)
+    repository.refresh_from_db()
+    assert RepositoryUpdate(repository).run()
+    assert github.graphql_names.count("PullRequestItems") == 1  # the first page ends earlier
+    assert Issue.objects.get(number=4).title == "Changed on GitHub"
+    assert Issue.objects.count() == PER_PAGE + 5
+
+
+def test_a_bot_keeps_its_login_of_the_webhooks(github):
+    """GraphQL names a bot without [bot], the webhooks and the REST API with it."""
+    bot = {"id": 49699333, "login": "dependabot[bot]", "avatar_url": "", "type": "Bot"}
+    github.add_repository("o/r")
+    github.add_issue("o/r", "Bump", pull_request=True, user=bot)
+    assert RepositoryUpdate(Repository.objects.create(full_name="o/r")).run()
+    author = Issue.objects.get().author
+    assert (author.login, author.type, author.github_id) == ("dependabot[bot]", "Bot", 49699333)
+
+
+def test_the_github_name_of_the_author_is_kept(github):
+    github.add_repository("o/r")
+    github.add_issue("o/r", "Idea", user={**ALICE, "name": "Alice Example"})
+    assert RepositoryUpdate(Repository.objects.create(full_name="o/r")).run()
+    assert Issue.objects.get().author.name == "Alice Example"
 
 
 def test_an_error_keeps_the_older_version(github, repository, monkeypatch):

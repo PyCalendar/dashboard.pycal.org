@@ -146,11 +146,11 @@ the site, but no tokens or data of people; paste them into a bug report or a
 question. The cross clicks the notice away until a new failure comes.
 
 The site reads a repository with the token of the GitHub App when the app is
-installed on it, else with the token of the setting ``GITHUB_TOKEN``, or without a
-token, which works for public repositories but allows only 60 requests an hour for all
-of them together (see :doc:`/reference/settings`).
+installed on it, else with the token of the setting ``GITHUB_TOKEN`` (see
+:doc:`/reference/settings`). It reads GitHub with GraphQL, which needs a token:
+without the app and the setting, a repository is not read.
 An update reads all issues and pull requests, open and closed: their title,
-description, times, and who created them. The first update reads them all;
+description, times, and who created them, with their GitHub handle and GitHub name. The first update reads them all;
 the next ones read only those that changed.
 
 With the GitHub App installed, activity on GitHub, such as a new pull request

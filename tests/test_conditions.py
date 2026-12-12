@@ -240,7 +240,6 @@ def test_the_update_reads_the_data_of_the_conditions(repository, github):
     assert set(labels) == {"unused", "bug", "needs review"}
     assert labels["unused"].description == "No pull request has it"
     assert list(pull("Ready").labels.values_list("name", flat=True)) == ["needs review"]
-    assert github.pull_requests_read == []  # no request for each pull request:
     (query,) = github.graphql_queries  # one query of GraphQL for all open ones
     assert "mergeStateStatus" in query["query"] and "statusCheckRollup" in query["query"]
     assert query["variables"] == {
@@ -331,12 +330,14 @@ def test_a_change_makes_the_state_incomplete_until_it_is_read(repository):
 
 
 @pytest.mark.django_db
-def test_without_the_app_the_states_are_not_read(github):
+def test_without_the_app_and_a_token_nothing_is_read(github, settings):
+    settings.GITHUB_TOKEN = ""
     github.add_repository("public/one")
     github.add_issue("public/one", "Change", pull_request=True)
     repository = Repository.objects.create(full_name="public/one")
-    assert RepositoryUpdate(repository).run()
-    assert github.pull_requests_read == [] and not PullRequestState.objects.exists()
+    assert not RepositoryUpdate(repository).run()
+    assert github.requests == [r for r in github.requests if "/graphql" not in r.url.path]
+    assert repository.error_code == "GitHubTokenNeeded" and not PullRequestState.objects.exists()
 
 
 @pytest.mark.django_db

@@ -58,7 +58,9 @@ def add_pull_requests(project, count: int, start: int = 0):
     """Pull requests of all kinds, with labels, states and reviews."""
     repository = project.repositories.get()
     now = timezone.now()
-    label, _ = Label.objects.get_or_create(repository=repository, github_id=1, name="needs review")
+    label, _ = Label.objects.get_or_create(
+        repository=repository, node_id="LA_1", name="needs review"
+    )
     people = [
         GitHubUser.objects.get_or_create(github_id=800000 + i, defaults={"login": f"p{i}"})[0]
         for i in range(5)

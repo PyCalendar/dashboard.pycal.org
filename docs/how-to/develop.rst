@@ -81,6 +81,12 @@ be out of date, or the start after a migration. Each queues a job
 ``repository_updated`` and ``project_updated``. What has to follow an update
 connects to them in ``pycal_dashboard/receivers.py``, never to a trigger.
 
+The site reads all data of GitHub with GraphQL, each query with its name in
+``pycal_dashboard/github/queries.py``; the REST API only where GraphQL has
+nothing: the GitHub App, its installations and their tokens, and the writes,
+such as of labels and comments. ``tests/quality/test_graphql.py`` checks it,
+and the fake GitHub of the tests answers the queries by their names.
+
 Data of pull requests that a condition needs is read with GraphQL: its data
 spec in ``pycal_dashboard/conditions/spec/`` names the fields of a
 ``PullRequest`` (``graphql``) and keeps them (``keep_pull_request``); the
