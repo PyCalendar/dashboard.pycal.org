@@ -9,6 +9,15 @@ Changelog
 
 .. towncrier release notes start
 
+0.32.1 (2026-12-12)
+-------------------
+
+Bug fixes
+~~~~~~~~~
+
+- The tab *Scope* of the synchronization is translated into German and Spanish.
+
+
 0.32.0 (2026-12-12)
 -------------------
 
