@@ -43,6 +43,18 @@ Leave these empty and register the app on the site, see
    Or the key itself, with ``\n`` for the line breaks.
 ``GITHUB_API``
    Only for GitHub Enterprise Server. Default: ``https://api.github.com``.
+``GITHUB_TOKEN``
+   A token that reads the repositories without the GitHub App, so that projects
+   can analyse public repositories that nobody installed the app on. Without a
+   token, GitHub allows 60 requests an hour for all of them together and the
+   site reads only their issues and pull requests; with one, it also reads the
+   checks, reviews and conflicts of their pull requests (GraphQL needs a
+   token). Create a fine-grained personal access token on GitHub
+   (*Settings → Developer settings → Personal access tokens*) with access to
+   *Public repositories* only: it reads, nothing more. The labels and comments
+   of steps and of the message still need the GitHub App. When GitHub refuses
+   the token, the repositories show :class:`~pycal_dashboard.errors.github.GitHubTokenRefused`.
+   Empty by default.
 ``GITHUB_ORGANIZATIONS``
    The organizations of the community of the site, comma separated: the start
    page links them, and the form of the registration proposes the first one as

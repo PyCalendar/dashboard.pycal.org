@@ -857,6 +857,12 @@ community: where to start, what waits for a review, who contributes.
 - [x] "could not be updated ... 403 API rate limit exceeded for 79.72.80.110" (PyCalendar/icalendar-searcher): of the
       28 repositories of the project pycal, only PyCalendar/icalendar has the GitHub App installed; the 27 others are
       read without a token, which GitHub limits to 60 requests an hour for the address of the server, together
-- [ ] The person: install the GitHub App on all repositories of PyCalendar (Organization settings → GitHub Apps →
+- [x] The person: install the GitHub App on all repositories of PyCalendar (Organization settings → GitHub Apps →
       Configure → All repositories), or add the 27 repositories to its selection; or else a token for the
       repositories without the app (a setting such as GITHUB_TOKEN, a fine-grained token with public read only)
+      Decided: the setting GITHUB_TOKEN, to analyse without installing the app
+- [x] GITHUB_TOKEN: the repositories without the GitHub App are read with it (REST and GraphQL: also the checks,
+      reviews and conflicts of their pull requests); the installation goes first; a refused token is the error
+      GitHubTokenRefused; .env.example and docs/reference/settings.rst; labels and comments still need the app
+- [ ] The person: create a fine-grained token (public repositories, read-only) and set GITHUB_TOKEN in the .env of
+      the live site, then restart the stack

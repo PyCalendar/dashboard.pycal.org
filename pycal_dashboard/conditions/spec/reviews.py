@@ -62,7 +62,7 @@ class ReviewsData(DataSpec):
         Returns:
             How many pull requests were read.
         """
-        if not repository.app_installed:
+        if not repository.details_readable:
             return 0
         since = None if repository.data_version < DATA_VERSION else repository.reviews_changed
         issues = {

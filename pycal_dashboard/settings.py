@@ -181,6 +181,9 @@ SESSION_COOKIE_AGE = (
 
 # The GitHub App: docs/how-to/github-app.rst
 GITHUB_API = env("GITHUB_API", default="https://api.github.com").rstrip("/")
+# a token for the repositories without the GitHub App, which GitHub limits to 60 requests an
+# hour without one: a fine-grained token that reads public repositories only
+GITHUB_TOKEN = env("GITHUB_TOKEN", default="")
 GITHUB_APP_ID = env("GITHUB_APP_ID", default="")
 GITHUB_APP_SLUG = env("GITHUB_APP_SLUG", default="")
 GITHUB_APP_PRIVATE_KEY = env("GITHUB_APP_PRIVATE_KEY", default="").replace("\\n", "\n")

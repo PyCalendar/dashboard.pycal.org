@@ -1,5 +1,6 @@
 """A repository on GitHub that is part of projects, with what the site read of it."""
 
+from django.conf import settings
 from django.db import models
 
 
@@ -62,6 +63,14 @@ class Repository(models.Model):
     def url(self) -> str:
         """The repository on GitHub."""
         return f"https://github.com/{self.full_name}"
+
+    @property
+    def details_readable(self) -> bool:
+        """Whether the background reads the data of its pull requests with GraphQL.
+
+        GraphQL needs a token: that of the installation of the GitHub App, or ``GITHUB_TOKEN``.
+        """
+        return self.app_installed or bool(settings.GITHUB_TOKEN)
 
     @property
     def app_installed(self) -> bool:

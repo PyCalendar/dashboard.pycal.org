@@ -6,12 +6,13 @@ import logging
 import re
 from typing import TYPE_CHECKING
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from pycal_dashboard.conditions import DATA_SPECS, LabelsData
-from pycal_dashboard.errors import DashboardError, translate
+from pycal_dashboard.errors import DashboardError, GitHubTokenRefused, translate
 from pycal_dashboard.github.client import GitHubClient
 from pycal_dashboard.github.data_version import DATA_VERSION
 from pycal_dashboard.github.installation_token import InstallationToken
@@ -37,7 +38,8 @@ class RepositoryUpdate:
     """One update of a repository, in the background (``UpdateJob``).
 
     With the GitHub App installed on it, the site reads with the token of the installation, also
-    private repositories; else without a token, which sees public repositories.
+    private repositories; else with the token of the setting ``GITHUB_TOKEN``, or without a token,
+    which sees public repositories.
 
     The issues and pull requests are read completely the first time and when the version of what
     the site keeps of GitHub is newer (:data:`DATA_VERSION`); else only those that changed since
@@ -71,13 +73,18 @@ class RepositoryUpdate:
         """The client that reads the repository, and its installation recorded.
 
         Returns:
-            A client with the token of the installation, else without a token.
+            A client with the token of the installation, else with ``GITHUB_TOKEN``, else without
+            a token.
         """
         installation = InstallationToken.installation_of(self.repository.full_name)
         self.repository.installation = (
             InstallationStore.record(installation) if installation else None
         )
-        return InstallationToken.client(installation["id"]) if installation else GitHubClient()
+        if installation:
+            return InstallationToken.client(installation["id"])
+        if settings.GITHUB_TOKEN:
+            return GitHubClient(settings.GITHUB_TOKEN, refused=GitHubTokenRefused)
+        return GitHubClient()
 
     def run(self) -> bool:
         """Read the repository and keep what GitHub says, or the error.
@@ -231,8 +238,8 @@ class RepositoryUpdate:
         The fields are those of the data specs that the installation may read
         (``DataSpec.graphql``); a page costs about one point of GitHub. GitHub gives up on a
         query that takes too long, such as whether many pull requests can be merged: then the
-        same page is asked again with half as many. GraphQL needs a token, so only repositories
-        with the GitHub App are read.
+        same page is asked again with half as many. GraphQL needs a token: the repositories with
+        the GitHub App, or all with ``GITHUB_TOKEN`` (``Repository.details_readable``).
 
         Parameters:
             client: The client of the installation.
@@ -241,7 +248,7 @@ class RepositoryUpdate:
             How many pull requests were read.
         """
         repository = self.repository
-        if not repository.app_installed:
+        if not repository.details_readable:
             return 0
         specs = [spec for spec in DATA_SPECS if spec.enabled(self.granted()) and spec.graphql]
         if not specs:

@@ -40,13 +40,21 @@ MAX_GRAPHQL_PAGES = 1000  # 100 000 nodes at most, also with the smallest pages
 class GitHubClient:
     """Requests to GitHub with a token: of an installation, of a person or of the app."""
 
-    def __init__(self, token: str = "", scheme: str = "Bearer"):
+    def __init__(
+        self,
+        token: str = "",
+        scheme: str = "Bearer",
+        refused: type[GitHubError] = GitHubLoginExpired,
+    ):
         """A client.
 
         Parameters:
             token: The token; "" for requests without one.
             scheme: How the token is sent, ``Bearer`` for all tokens of a GitHub App.
+            refused: The error when GitHub does not accept the token (401), such as
+                ``GitHubTokenRefused`` for the token of the setting ``GITHUB_TOKEN``.
         """
+        self.refused = refused
         headers = {
             "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": API_VERSION,
@@ -83,7 +91,7 @@ class GitHubClient:
             GitHubUnreachable: GitHub could not be reached.
             GitHubUnavailable: 502, 503 or 504, also when asked again.
             GitHubNotFound: 404.
-            GitHubLoginExpired: 401 for the token of a person.
+            GitHubLoginExpired: 401, or the error ``refused`` of the client.
             GitHubRateLimited: No requests left.
             MissingPermissions: The app may not do this.
             GitHubError: Another error.
@@ -111,7 +119,7 @@ class GitHubClient:
         if response.status_code == 404:
             raise GitHubNotFound(detail)
         if response.status_code == 401:
-            raise GitHubLoginExpired(detail)
+            raise self.refused(detail)
         if response.status_code in (403, 429) and (
             response.headers.get("x-ratelimit-remaining") == "0" or "rate limit" in message.lower()
         ):

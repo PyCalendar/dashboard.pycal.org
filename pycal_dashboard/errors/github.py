@@ -76,11 +76,34 @@ class GitHubLoginExpired(GitHubError):
     status = 502
 
 
+class GitHubTokenRefused(GitHubError):
+    """GitHub did not accept the token of the setting ``GITHUB_TOKEN``.
+
+    This happens when the token expired, was revoked or was copied incompletely.
+
+    Resolve:
+        - When the token expired or was revoked, create a new fine-grained token on GitHub and
+          set it as ``GITHUB_TOKEN``.
+        - When you want to read the repositories without the GitHub App without a token, remove
+          ``GITHUB_TOKEN``.
+
+    Context:
+        The dashboard reads the repositories without the GitHub App with this token, see
+        :doc:`/reference/settings`.
+    """
+
+    title = _("GitHub did not accept the token of the dashboard")
+    status = 502
+
+
 class GitHubRateLimited(GitHubError):
     """The dashboard sent more requests to GitHub than GitHub allows in an hour.
 
     Resolve:
-        Wait until GitHub resets the limit, usually within an hour.
+        - When a repository without the GitHub App hits the limit, install the GitHub App on it
+          or set ``GITHUB_TOKEN``: without either, GitHub allows 60 requests an hour for all of
+          them together.
+        - Otherwise, wait until GitHub resets the limit, usually within an hour.
 
     Context:
         GitHub allows a number of requests per hour. Meanwhile the dashboard keeps showing what

@@ -21,6 +21,7 @@ class FakeGitHub:
 
     def __init__(self):
         self.requests: list[httpx.Request] = []
+        self.refused_tokens: set[str] = set()  # answered with 401, such as an expired token
         self.manifest_codes: dict[str, dict] = {}
         self.fail_with: int | None = None
         self.fail_message = "failure of the fake"
@@ -476,6 +477,8 @@ class FakeGitHub:
             )
         if self.fail_with:
             return httpx.Response(self.fail_with, json={"message": self.fail_message})
+        if self.token_of(request) in self.refused_tokens:
+            return httpx.Response(401, json={"message": "Bad credentials"})
         if request.method == "GET" and request.url.path == "/app/installations":
             return httpx.Response(200, json=self.installations)
         if request.method == "GET" and request.url.path == "/app":
