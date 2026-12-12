@@ -200,7 +200,15 @@ def test_who_never_signed_in_gets_no_role(client, project, step, bob):  # noqa: 
 
 # every field of what a project keeps: in the backup, or left out with the reason
 KEPT = {
-    "Project": {"name", "description", "public", "slug", "step_labels", "repositories"},
+    "Project": {
+        "name",
+        "description",
+        "public",
+        "slug",
+        "step_labels",
+        "hidden_tabs",
+        "repositories",
+    },
     "PullRequestFilter": {"name", "description", "columns"},
     "PullRequestStep": {
         "filter",

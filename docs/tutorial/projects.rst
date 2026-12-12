@@ -925,6 +925,11 @@ The tab *Settings*, for writers and owners, has a second row of tabs:
 
 *Display*
    The name, the description, the visibility and the address of the project.
+*Customization*
+   *Show tabs:* a switch for each tab of the top row, *Overview* and *Pull
+   requests*, which hides it for everybody. A hidden tab still opens at its
+   address and shows while it is open, such as from the tile of the open pull
+   requests. *Settings* is never hidden.
 *Repositories*
    The repositories of the project: add and remove them, see
    :ref:`add-repositories`. Everybody who sees the project sees its

@@ -149,6 +149,7 @@ class ProjectBackup:
                 "description": project.description,
                 "public": project.public,
                 "step_labels": project.step_labels,
+                "hidden_tabs": list(project.hidden_tabs),
             },
             "repositories": sorted(r.full_name for r in project.repositories.all()),
             "filters": [  # the columns keep their order: that of the table

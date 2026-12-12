@@ -607,6 +607,24 @@ def test_the_pull_requests_have_a_second_row_of_tabs(page, site, github, bob):
         )
 
 
+def test_hide_a_tab_of_the_top_row(signed_in, site, github, bob):
+    """Settings → Customization: Show tabs; Settings always stays."""
+    pull_request_project(github, bob)
+    page = signed_in
+    page.goto(f"{site}/projects/icalendar/settings/")
+    page.locator("[data-settings-tabs]").get_by_role("link", name="Customization").click()
+    expect(page).to_have_url(f"{site}/projects/icalendar/settings/customization/")
+    page.get_by_role("switch", name="Overview").uncheck()
+    page.get_by_role("button", name="Save").click()
+    expect(page.get_by_role("switch", name="Overview")).not_to_be_checked()
+    expect(page.get_by_role("switch", name="Pull requests")).to_be_checked()
+    project_tabs = page.get_by_role("navigation", name="Project")
+    expect(project_tabs.get_by_role("link", name="Overview")).to_have_count(0)
+    expect(project_tabs.get_by_role("link", name="Settings")).to_be_visible()
+    project_tabs.get_by_role("link", name="Pull requests").click()
+    expect(page).to_have_url(f"{site}/projects/icalendar/pull-requests/")
+
+
 def test_a_visitor_who_chooses_columns_too_often_may_sign_in(page, site, github, bob):
     """nginx answers too many requests with col= with docker/busy.html: signing in comes back."""
     from pathlib import Path

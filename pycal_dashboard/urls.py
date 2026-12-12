@@ -174,6 +174,11 @@ urlpatterns = [
     ),
     path("projects/<project_slug:slug>/settings/", projects.project_edit, name="project_edit"),
     path(
+        "projects/<project_slug:slug>/settings/customization/",
+        project_settings.project_customization,
+        name="project_customization",
+    ),
+    path(
         "projects/<project_slug:slug>/settings/backup/",
         project_settings.project_backup_page,
         name="project_backup_page",

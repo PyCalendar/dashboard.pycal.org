@@ -869,3 +869,10 @@ community: where to start, what waits for a review, who contributes.
 - [x] The token is in the deployment as GITHUB_TOKEN (docker-compose.yml passes .env): the repositories update by
       themselves: the hourly routine (also at the start of the worker) reads again those whose last update
       failed and, with the token, those without the app not read in detail yet
+- [x] The settings of a project have a tab Customization (settings/customization/, for writers): "Show tabs:" with a
+      switch for each tab of the top row (Overview, Pull requests: Project.TABS); Settings is never hidden; a hidden
+      tab still opens at its address and shows while it is open; the backup keeps hidden_tabs
+- [ ] The person: when the Overview is hidden, should the address of the project (/projects/<slug>/, such as from
+      the list of projects) lead to the first tab shown instead of the overview?
+- [ ] The person: translate the texts of Customization (Customization, Show tabs:, the note and The tabs are saved.)
+      into German and Spanish?

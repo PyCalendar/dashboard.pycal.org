@@ -1,4 +1,4 @@
-"""The tabs of the settings of a project: Snapshots, Backup and Danger zone.
+"""The tabs of the settings of a project: Customization, Snapshots, Backup and Danger zone.
 
 Display (``project_edit``) and Collaborators (``project_collaborators``) are in
 :mod:`pycal_dashboard.views.projects`; all tabs share the row ``_settings_tabs.html``.
@@ -13,9 +13,41 @@ from django.shortcuts import redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
+from pycal_dashboard.services.project_editor import ProjectEditor
 from pycal_dashboard.services.snapshot_editor import SnapshotEditor
 
 from .projects import opened
+
+
+@login_required
+@require_http_methods(["GET", "HEAD", "POST"])
+def project_customization(request: HttpRequest, slug: str):
+    """Customization: which tabs of the top row the project shows; Settings always.
+
+    Parameters:
+        request: The request; POST with ``tab`` for each tab to show.
+        slug: The project.
+
+    Returns:
+        The page, or after POST a redirect to it.
+
+    Raises:
+        ProjectReadOnly: Only writers and owners see the settings and change them.
+    """
+    access, moved = opened(request, slug, "settings/customization/")
+    if moved:
+        return moved
+    access.require_write()
+    if request.method == "POST":
+        ProjectEditor(access).show_tabs(set(request.POST.getlist("tab")))
+        messages.success(request, _("The tabs are saved."))
+        return redirect(access.project.path("settings/customization/"))
+    return render(
+        request,
+        "pycal_dashboard/project_customization.html",
+        {"project": access.project, "access": access, "tab": "settings"}
+        | {"settings_tab": "customization"},
+    )
 
 
 @login_required

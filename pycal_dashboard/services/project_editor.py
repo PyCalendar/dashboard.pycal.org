@@ -177,6 +177,19 @@ class ProjectEditor:
         self.project.save(update_fields=["step_labels"])
         return True
 
+    def show_tabs(self, shown: set[str]) -> None:
+        """Choose the tabs of the top row; the others are hidden, Settings never.
+
+        Parameters:
+            shown: The tabs to show, of ``Project.TABS``; others are ignored.
+
+        Raises:
+            ProjectReadOnly: The person may not change the project.
+        """
+        self.access.require_write()
+        self.project.hidden_tabs = [tab for tab in Project.TABS if tab not in shown]
+        self.project.save(update_fields=["hidden_tabs"])
+
     def rename(self, slug: str) -> bool:
         """Give the project another address; the old one keeps leading to it.
 

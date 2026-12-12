@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 15:02+0000\n"
+"POT-Creation-Date: 2026-12-12 15:11+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1206,6 +1206,9 @@ msgid "Switch the step labels off: their labels are deleted on GitHub"
 msgstr ""
 "Die Labels der Schritte ausschalten: Ihre Labels werden auf GitHub gelöscht"
 
+msgid "Show the tabs of the project as the backup does"
+msgstr ""
+
 #, python-format
 msgid "Add the filter “%(name)s”"
 msgstr "Den Filter „%(name)s“ hinzufügen"
@@ -1626,6 +1629,9 @@ msgstr "Synchronisation"
 
 msgid "Display"
 msgstr "Anzeigen"
+
+msgid "Customization"
+msgstr ""
 
 msgid "Repositories"
 msgstr "Repositorys"
@@ -3077,6 +3083,14 @@ msgstr "Später →"
 msgid "None in the repositories of the project."
 msgstr "Keine in den Repositorys des Projekts."
 
+msgid "Show tabs:"
+msgstr ""
+
+msgid ""
+"A hidden tab still opens at its address, and it shows while it is open. The "
+"tab Settings always shows for the writers and owners."
+msgstr ""
+
 msgid "Delete the project"
 msgstr "Das Projekt löschen"
 
@@ -4227,6 +4241,9 @@ msgstr ""
 
 msgid "People now sign in with the OAuth app."
 msgstr "Menschen melden sich jetzt mit der OAuth-App an."
+
+msgid "The tabs are saved."
+msgstr ""
 
 msgid "The snapshot is deleted."
 msgstr "Der Snapshot ist gelöscht."

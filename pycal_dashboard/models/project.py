@@ -41,16 +41,22 @@ class Project(models.Model):
     ``step_labels`` says whether the steps have labels on GitHub (``StatusLabels``): none
     (``off``), or labels that people put on pull requests and that the site puts on those with
     the PR Sync on (``sync``).
+
+    ``hidden_tabs`` are the tabs of the top row that the writers hid (Settings → Customization),
+    of ``TABS``; Settings is never hidden.
     """
 
     LABELS_OFF, LABELS_SYNC = "off", "sync"
     LABEL_MODES = (LABELS_OFF, LABELS_SYNC)
+    # the tabs of the top row that may be hidden, in their order: all but Settings
+    TABS = ("overview", "pull-requests")
 
     slug = models.CharField(max_length=80, unique=True, default=random_slug)
     name = models.CharField(max_length=100)
     description = models.TextField(blank=True)
     public = models.BooleanField(default=True)
     step_labels = models.CharField(max_length=10, default="off")
+    hidden_tabs = models.JSONField(default=list, blank=True)
     repositories = models.ManyToManyField("Repository", blank=True, related_name="projects")
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -68,6 +74,22 @@ class Project(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+    def shows(self, tab: str) -> bool:
+        """Whether the top row of tabs shows a tab.
+
+        Parameters:
+            tab: One of ``TABS``, such as ``overview``.
+
+        Returns:
+            False if the writers hid it.
+        """
+        return tab not in self.hidden_tabs
+
+    @property
+    def shown_tabs(self) -> list[str]:
+        """The tabs of ``TABS`` that the top row shows, for the templates."""
+        return [tab for tab in self.TABS if self.shows(tab)]
 
     def path(self, page: str = "") -> str:
         """The address of a page of the project.

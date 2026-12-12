@@ -159,6 +159,11 @@ ACTIONS = {
         ),
         lambda w: Project.objects.get(pk=w.project.pk).name == "Changed",
     ),
+    "hide a tab of the top row": (
+        "write",
+        lambda c, w: c.post(w.path + "settings/customization/", {"tab": ["pull-requests"]}),
+        lambda w: Project.objects.get(pk=w.project.pk).hidden_tabs == ["overview"],
+    ),
     "make it private": (
         "owner",
         lambda c, w: c.post(
@@ -343,6 +348,7 @@ def test_who_may_do_what(client, world, signed_in, action):
         assert project_exists()
         project = Project.objects.get(pk=world.project.pk)
         assert (project.name, project.slug, project.public) == ("iCalendar", "icalendar", True)
+        assert project.hidden_tabs == []
         assert ProjectMember.objects.get(user=world.carol).role == "read"
         assert world.project.repositories.exists()
         assert PullRequestStep.objects.filter(pk=world.step.pk, name="Open").exists()

@@ -1,0 +1,17 @@
+{% extends "pycal_dashboard/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Customization" %} · {{ project.name }} · {{ site_name }}{% endblock %}
+{% block main %}
+{% include "pycal_dashboard/_project_tabs.html" %}{% include "pycal_dashboard/_settings_tabs.html" %}
+<section class="card" data-customization><h2>{% translate "Customization" %}</h2>
+  <form method="post" class="stacked" data-show-tabs>{% csrf_token %}
+    <fieldset><legend>{% translate "Show tabs:" %}</legend>
+      {% translate "Overview" as overview %}{% translate "Pull requests" as pull_requests %}
+      <p data-show-tab="overview">{% if "overview" in project.shown_tabs %}{% include "pycal_dashboard/_switch.html" with name="tab" value="overview" checked=True text=overview %}{% else %}{% include "pycal_dashboard/_switch.html" with name="tab" value="overview" text=overview %}{% endif %}</p>
+      <p data-show-tab="pull-requests">{% if "pull-requests" in project.shown_tabs %}{% include "pycal_dashboard/_switch.html" with name="tab" value="pull-requests" checked=True text=pull_requests %}{% else %}{% include "pycal_dashboard/_switch.html" with name="tab" value="pull-requests" text=pull_requests %}{% endif %}</p>
+    </fieldset>
+    <p class="muted">{% blocktranslate %}A hidden tab still opens at its address, and it shows while it is open. The tab Settings always shows for the writers and owners.{% endblocktranslate %}</p>
+    <p><button class="button" data-save-tabs>{% translate "Save" %}</button></p>
+  </form>
+</section>
+{% endblock %}

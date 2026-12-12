@@ -210,7 +210,7 @@ class RestorePlan:
         ]
 
     def compare_project(self) -> list[RestoreChange]:
-        """The name, the description and the step labels of the project.
+        """The name, the description, the step labels and the hidden tabs of the project.
 
         Returns:
             The changes of those that differ, each to tick.
@@ -234,6 +234,12 @@ class RestorePlan:
                 else gettext("Switch the step labels off: their labels are deleted on GitHub")
             )
             changes.append(RestoreChange("step_labels", text, confirm=True))
+        hidden = entry.get("hidden_tabs")
+        if isinstance(hidden, list):
+            hidden = [tab for tab in Project.TABS if tab in hidden]
+            if hidden != list(project.hidden_tabs):
+                text = gettext("Show the tabs of the project as the backup does")
+                changes.append(RestoreChange("hidden_tabs", text, confirm=True))
         return changes
 
     def compare_filters(self) -> list[RestoreChange]:
@@ -442,13 +448,13 @@ class RestorePlan:
         return notes
 
     def apply_project(self, keys: set[str]) -> None:
-        """Set the name, the description and the step labels, if ticked.
+        """Set the name, the description, the step labels and the hidden tabs, if ticked.
 
         Parameters:
             keys: The changes to make.
         """
         project, entry = self.project, self.data["project"]
-        if not keys & {"name", "description", "step_labels"}:
+        if not keys & {"name", "description", "step_labels", "hidden_tabs"}:
             return
         if "name" in keys:
             project.name = clean_name(entry["name"])
@@ -456,7 +462,9 @@ class RestorePlan:
             project.description = str(entry.get("description") or "")
         if "step_labels" in keys:
             project.step_labels = entry["step_labels"]
-        project.save(update_fields=["name", "description", "step_labels", "updated"])
+        if "hidden_tabs" in keys:
+            project.hidden_tabs = [tab for tab in Project.TABS if tab in entry["hidden_tabs"]]
+        project.save(update_fields=["name", "description", "step_labels", "hidden_tabs", "updated"])
 
     def apply_deletions(self, keys: set[str]) -> bool:
         """Delete the ticked steps and filters, with the step of a filter.

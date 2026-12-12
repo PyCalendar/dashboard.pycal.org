@@ -25,6 +25,7 @@ and links this page. A snapshot keeps the same file on dashboard.pycal.org, see
      description: The calendar library of Python.
      public: true
      step_labels: sync
+     hidden_tabs: []
    repositories:
    - collective/icalendar
    filters:
@@ -89,7 +90,9 @@ The keys
    When and where the backup was made; restoring does not read them.
 ``project``
    ``name`` and ``description`` (Markdown), ``step_labels`` (``off`` or
-   ``sync``, see :ref:`pr-message`), and ``slug`` and ``public``, which
+   ``sync``, see :ref:`pr-message`), ``hidden_tabs``, the tabs of the top row
+   hidden on *Settings → Customization* (``overview``, ``pull-requests``), and
+   ``slug`` and ``public``, which
    restoring leaves as they are: the address and the visibility of the project.
 ``repositories``
    The names of the repositories, such as ``collective/icalendar``. Restoring

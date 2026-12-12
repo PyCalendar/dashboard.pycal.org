@@ -138,6 +138,7 @@ MODELS = {
             "description",
             "public",
             "step_labels",
+            "hidden_tabs",
             "created_by",
             "created",
             "updated",
