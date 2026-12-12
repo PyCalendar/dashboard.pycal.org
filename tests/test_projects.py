@@ -729,3 +729,13 @@ def test_a_refused_sign_in_asks_to_sign_in_again(client, github, bob, monkeypatc
 
     with pytest.raises(GitHubSignInExpired):
         PersonClient("old-token", "bob").organizations()
+
+
+def test_the_tiles_of_the_overview_have_a_thin_border():
+    """Open issues, open pull requests and repositories: no thick colored border on top."""
+    from pathlib import Path
+
+    css = (Path(__file__).parent.parent / "static" / "style.css").read_text()
+    rule = re.search(r"^\.stats-tiles li \{([^}]*)\}", css, re.MULTILINE).group(1)
+    assert "border: 1px solid var(--border);" in rule
+    assert "border-top" not in rule

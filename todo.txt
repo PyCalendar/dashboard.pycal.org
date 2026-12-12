@@ -837,3 +837,7 @@ community: where to start, what waits for a review, who contributes.
       (scripts/check_columns_limit.py: 14 of 20 refused, none with a session or without col=)
 - [ ] The pull requests get a second row of tabs, as the settings: List (the table as before), Filters, Steps and
       Synchronization (the content of PR Sync), which leave the top row of tabs of a project
+- [x] The overview of a project (such as /projects/icalendar/): the tiles of open issues, open pull requests and
+      repositories have no thick border on top anymore, only the thin one around them
+- [x] Answer: nginx serves the static files already (location /static/, 7 days of cache): /static/style.css answered
+      in 0.24 s from nginx while the pages of Django took 15 to 27 s; WhiteNoise only serves them without nginx
