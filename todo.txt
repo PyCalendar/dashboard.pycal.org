@@ -848,3 +848,6 @@ community: where to start, what waits for a review, who contributes.
       repositories have no thick border on top anymore, only the thin one around them
 - [x] Answer: nginx serves the static files already (location /static/, 7 days of cache): /static/style.css answered
       in 0.24 s from nginx while the pages of Django took 15 to 27 s; WhiteNoise only serves them without nginx
+- [x] CI: the Docker test passed (healthy; the columns limit refused 14 of 20), but the scan of Trivy failed since
+      006269b on a critical vulnerability of Django 5.2.19 (CVE-2026-132092): nothing was pushed or deployed.
+      Django 5.2.20 fixes it
