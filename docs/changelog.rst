@@ -9,6 +9,18 @@ Changelog
 
 .. towncrier release notes start
 
+0.37.0 (2026-12-13)
+-------------------
+
+New features
+~~~~~~~~~~~~
+
+- Settings → Customization and the newest errors are translated into German and Spanish; every new text is
+  translated with its change from now on.
+- With the tab Overview hidden in Settings → Customization, the address of a project leads to the first tab that
+  shows: Pull requests, else Settings for the writers and owners. The JSON of the project stays.
+
+
 0.36.0 (2026-12-12)
 -------------------
 
