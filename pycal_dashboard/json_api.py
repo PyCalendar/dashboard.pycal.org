@@ -98,4 +98,5 @@ PRIVATE = [
     "/markdown/",
     "/theme/",
     "/language/",
+    "/waf/",
 ]

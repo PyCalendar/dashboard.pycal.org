@@ -105,6 +105,20 @@ DATA = {
         "seen_by": _("The people who run %(site_name)s"),
         "why": _("To find and solve errors."),
     },
+    "bots": {
+        "what": _(
+            "The protection against bots: the address, the browser, the page and the time of "
+            "requests that it refused or asked to solve a puzzle, and of a sample of the others; "
+            "per address, how often it asked and refused; the rules against addresses and "
+            "browsers; the puzzles it gave. The counters of visitors who are not signed in keep "
+            "the addresses only as hashes, for at most an hour."
+        ),
+        "whose": _("Everybody who visits %(site_name)s without signing in"),
+        "seen_by": _("The people who run %(site_name)s"),
+        "why": _(
+            "To keep %(site_name)s fast for people when programs read it; deleted after 7 days."
+        ),
+    },
     "requests": {
         "what": _(
             "Every request in the log of the server: the address it came from, the time, the "
@@ -360,6 +374,113 @@ MODELS = {
         {"id", "app", "account", "token", "token_secret", "expires_at"},
     ),
     "account.EmailAddress": ("account", {"id", "user", "email", "verified", "primary"}),
+    # the protection against bots (django-waf)
+    "django_waf.RequestLog": (
+        "bots",
+        {
+            "anomaly_score",
+            "country_code",
+            "created_at",
+            "fingerprint_verdict",
+            "http_fingerprint",
+            "id",
+            "ip_address",
+            "matched_rule_id",
+            "matched_rule_type",
+            "method",
+            "path",
+            "referer",
+            "response_code",
+            "source",
+            "source_event_id",
+            "timestamp",
+            "updated_at",
+            "user_agent",
+            "verdict",
+        },
+    ),
+    "django_waf.IPReputation": (
+        "bots",
+        {
+            "blocked_requests",
+            "challenge_failures",
+            "challenge_passes",
+            "challenged_requests",
+            "created_at",
+            "distinct_ua_count",
+            "id",
+            "ip_address",
+            "last_seen_at",
+            "threat_score",
+            "total_requests",
+            "updated_at",
+            "window_end",
+            "window_start",
+        },
+    ),
+    "django_waf.ChallengeToken": (
+        "bots",
+        {
+            "created_at",
+            "difficulty",
+            "expires_at",
+            "id",
+            "ip_address",
+            "issued_at",
+            "nonce",
+            "solved_at",
+            "status",
+            "token",
+            "updated_at",
+        },
+    ),
+    "django_waf.BlockRule": (
+        "bots",
+        {
+            "action",
+            "confidence",
+            "created_at",
+            "detectors",
+            "expires_at",
+            "feed_first_seen",
+            "feed_reporters",
+            "hit_count",
+            "id",
+            "is_active",
+            "last_hit_at",
+            "match_type",
+            "name",
+            "notes",
+            "pattern",
+            "priority",
+            "review_status",
+            "reviewed_at",
+            "rule_type",
+            "source",
+            "updated_at",
+        },
+    ),
+    "django_waf.AllowRule": (
+        "bots",
+        {
+            "confidence",
+            "created_at",
+            "expires_at",
+            "feed_first_seen",
+            "feed_reporters",
+            "id",
+            "is_active",
+            "match_type",
+            "name",
+            "notes",
+            "pattern",
+            "rdns_pattern",
+            "rule_type",
+            "source",
+            "updated_at",
+            "verify_rdns",
+        },
+    ),
 }
 
 # Who else gets data of people, and which.
@@ -412,4 +533,11 @@ COOKIES = [
     ("csrftoken", _("Protects the forms against other sites.")),
     ("django_language", _("The language you chose.")),
     ("theme", _("The colors you chose.")),
+    (
+        "waf_pass",
+        _(
+            "Says that your browser solved the puzzle against bots, for your address, so that it "
+            "is not asked again for a while."
+        ),
+    ),
 ]

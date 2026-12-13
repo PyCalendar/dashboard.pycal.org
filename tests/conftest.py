@@ -52,7 +52,10 @@ def empty_cache():
 def app_settings(settings, private_key, tmp_path):
     # the tests handle the webhooks in the request; the cache of one process is enough
     settings.FETCH_WORKER = "inline"
-    settings.CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+    settings.CACHES = {
+        "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
+        "bots": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "bots"},
+    }
     settings.DATA_DIR = tmp_path / "data"
     settings.GITHUB_APP_ID = "1"
     settings.GITHUB_APP_SLUG = "dashboard-test"

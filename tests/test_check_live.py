@@ -160,3 +160,21 @@ def test_no_answer_is_a_failure_not_a_crash(monkeypatch):
     live = LiveCheck("http://site", client=httpx.Client(transport=httpx.MockTransport(handle)))
     live.check_page("/licenses/")
     assert "599" in live.failures[0] and "/licenses/" in live.failures[0]
+
+
+def test_over_the_limit_of_visitors_it_waits_as_the_site_asks(monkeypatch):
+    answers = iter([httpx.Response(429, headers={"Retry-After": "3"}), httpx.Response(200)])
+    transport = httpx.MockTransport(lambda request: next(answers))
+    live = LiveCheck("http://site", client=httpx.Client(transport=transport))
+    waits = []
+    monkeypatch.setattr("scripts.check_live.time.sleep", waits.append)
+    assert live.get("/about/").status_code == 200
+    assert waits == [3.0]
+
+
+def test_it_says_what_it_is():
+    from scripts.check_live import USER_AGENT
+
+    live = LiveCheck("http://site")
+    assert live.client.headers["User-Agent"] == USER_AGENT
+    assert USER_AGENT.startswith("dashboard-check-live/")

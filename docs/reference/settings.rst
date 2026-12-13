@@ -88,6 +88,9 @@ Data and secrets
    Default: ``/app/data`` in the container.
 ``SECRET_KEY``
    Generated once into ``DATA_DIR`` if empty.
+``DJANGO_WAF_SIGNING_KEY``
+   The key that signs the passes of visitors who solved the challenge against
+   bots. Generated once into ``DATA_DIR`` if empty.
 ``DATABASE_URL``
    Another database, such as ``postgres://...``; SQLite by default.
 ``DEBUG``
@@ -113,6 +116,20 @@ The container
    more at once. nginx answers the others with ``429 Too Many Requests`` and a
    page that asks to try again or to sign in; people who are signed in are not
    limited. Default: ``1``. See :ref:`scrapers`.
+``REDIS_URL``
+   The Redis of the protection against bots, such as ``redis://redis:6379/0``,
+   the ``redis`` service of ``docker-compose.yml``: the counters of visitors,
+   which the processes share. Empty, the default outside the container:
+   django-waf is off and the limits count in each process, for development.
+   See :ref:`scrapers`.
+``BOTS_PAGES_PER_MINUTE``, ``BOTS_PAGES_PER_HOUR``
+   The pages that a visitor who is not signed in may load from one address per
+   minute and per hour; the others get ``429 Too Many Requests`` with a page that
+   asks to try again or to sign in. Default: ``60`` and ``1000``.
+``BOTS_VARIANTS_PER_MINUTE``
+   The pages per minute of all visitors who are not signed in together that
+   show the same pages again in other ways, such as ``?step=``, ``?col=`` and
+   ``?tab=``, which crawlers on many addresses read. Default: ``60``.
 ``FETCH_WORKER``
    Where the background work runs: the webhooks of GitHub, the updates of the
    repositories and what follows them, such as the comments of the message.

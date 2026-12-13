@@ -24,10 +24,10 @@ from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_http_methods, require_POST
 from django.views.i18n import set_language
 
-from pycal_dashboard import build_info, licenses
+from pycal_dashboard import build_info, licenses, robots
 from pycal_dashboard.checks import FAVICON_TYPES, is_url
 from pycal_dashboard.github.permissions import EVENTS, REQUIRED
-from pycal_dashboard.json_api import JSON_API, PRIVATE, REPEATED
+from pycal_dashboard.json_api import JSON_API
 from pycal_dashboard.markdown_text import render as render_markdown
 from pycal_dashboard.models import Preferences, SiteSettings
 from pycal_dashboard.privacy import COOKIES, DATA, EXTERNAL_HOSTS, PARTIES
@@ -152,12 +152,7 @@ def robots_txt(request: HttpRequest):
     Returns:
         The text.
     """
-    return render(
-        request,
-        "pycal_dashboard/robots.txt",
-        {"private": PRIVATE, "repeated": REPEATED, "site_url": settings.SITE_URL.rstrip("/")},
-        content_type="text/plain; charset=utf-8",
-    )
+    return HttpResponse(robots.text(), content_type="text/plain; charset=utf-8")
 
 
 def llms_txt(request: HttpRequest):

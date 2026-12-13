@@ -30,12 +30,13 @@ def hosts_loaded(text: str) -> set[str]:
 
 def test_every_model_is_in_the_privacy_policy():
     """A new model or field fails here until the privacy policy says what it keeps."""
-    models = {
-        f"{model._meta.app_label}.{model.__name__}"
-        for model in apps.get_app_config("pycal_dashboard").get_models()
-    }
-    listed = {name for name in MODELS if name.startswith("pycal_dashboard.")}
-    assert listed == models
+    for app in ("pycal_dashboard", "django_waf"):  # the site and the protection against bots
+        models = {
+            f"{model._meta.app_label}.{model.__name__}"
+            for model in apps.get_app_config(app).get_models()
+        }
+        listed = {name for name in MODELS if name.startswith(f"{app}.")}
+        assert listed == models, app
     for name, (entry, fields) in MODELS.items():
         model = apps.get_model(name)
         assert {f.name for f in model._meta.concrete_fields} == fields, name

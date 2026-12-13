@@ -891,8 +891,14 @@ community: where to start, what waits for a review, who contributes.
       the same protection as community-insights, coordinated in ~/coordination.txt
 - [x] docker-compose.yml: a Redis service (redis:7-alpine, in memory only, 64 MB, allkeys-lru, no port outside) and
       REDIS_URL for the dashboard, to be deployed first; 4 MB idle
-- [ ] The dashboard uses django-waf with Redis (REDIS_URL, .env.example, settings.rst), the WAF middleware of the
-      package that never challenges JSON and text addresses, limits for col= and the variants of pull request pages,
-      the JavaScript challenge for pages people see (AGENTS.md: JavaScript allowed for it), the privacy policy of the
-      logs of addresses, the regular tasks without Celery; release
+- [x] The dashboard uses django-waf with Redis (REDIS_URL, .env.example, settings.rst), the WAF middleware of the
+      package that never challenges JSON, text, badges and webhooks, limits per address and for the variants of
+      pages of all visitors together (BOTS_* settings), the robots.txt for crawlers (pycal_dashboard/robots.py),
+      the JavaScript challenge for pages people see (AGENTS.md: JavaScript allowed for it, with a way to sign in),
+      the privacy policy of django-waf's logs of addresses (7 days) and its cookie waf_pass, the tasks of django-waf
+      in the fetch worker without Celery (8 MB per process saved); release
+- [x] The tests of the package and of django-waf run in the test suites (the person asked): the package runs
+      django-waf's tests of the pinned version, also with its own middleware and app; the dashboard runs all three
+      suites (tests/test_bots.py); in parallel (pytest-xdist and the three suites at once): about 25 s
+- [x] Browser tests: Chromium solves the puzzle and gets the page; without JavaScript the page offers to sign in
 - [ ] After the deploy: watch how the protection works on the live site (logs, the 499 and the load)

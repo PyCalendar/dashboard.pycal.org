@@ -75,6 +75,9 @@ INSTALLED_APPS = [
     "allauth.account",
     "allauth.socialaccount",
     "allauth.socialaccount.providers.github",
+    # the protection against bots (see BOTS below); first its page of the challenge of django-waf
+    "slow_bot_visitors",
+    "django_waf",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -85,6 +88,11 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # bots: django-waf (a challenge in JavaScript for pages, never for JSON), the robots.txt of
+    # the site for crawlers, the limits of visitors who are not signed in (see BOTS below)
+    "slow_bot_visitors.waf_middleware.WafMiddleware",
+    "slow_bot_visitors.crawler_guard.CrawlerGuard",
+    "slow_bot_visitors.visitor_guard.VisitorGuard",
     "django.contrib.messages.middleware.MessageMiddleware",
     # after signing out: the page, if visitors see it, else the next one higher that they see
     "pycal_dashboard.signed_out.SignedOutMiddleware",
@@ -138,6 +146,78 @@ CACHES = {
         "LOCATION": str(DATA_DIR / "cache"),
         "OPTIONS": {"MAX_ENTRIES": 3000},
     }
+}
+
+# BOTS: the protection against bots that ignore robots.txt (django-slow-bot-visitors, on
+# django-waf), with the counters in Redis, which the web process and the background share.
+# Without REDIS_URL (development), django-waf is off and the limits count in each process.
+REDIS_URL = env("REDIS_URL", default="")
+CACHES["bots"] = (
+    {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": REDIS_URL,
+        # a Redis that is gone lets the visitors through, after a short wait
+        "OPTIONS": {"SOCKET_CONNECT_TIMEOUT": 1, "SOCKET_TIMEOUT": 1, "IGNORE_EXCEPTIONS": True},
+    }
+    if REDIS_URL
+    else {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "bots"}
+)
+DJANGO_WAF_ENABLED = bool(REDIS_URL)
+DJANGO_WAF_REDIS_ALIAS = "bots"
+DJANGO_WAF_SIGNING_KEY = kept_secret("DJANGO_WAF_SIGNING_KEY")
+# nginx of the container and Caddy in front of it: their X-Forwarded-For names the visitor
+DJANGO_WAF_TRUSTED_PROXIES = ["127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]
+DJANGO_WAF_FEED_ENABLED = False  # no lists of addresses from other sites, nothing sent to them
+DJANGO_WAF_FEED_REPORT = False
+DJANGO_WAF_API_ENABLED = False
+DJANGO_WAF_LOG_RETENTION_DAYS = 7  # the addresses in the log of refused requests
+# GitHub's webhooks, the health check of the container and the files of the site
+DJANGO_WAF_EXEMPT_PATHS = ["/github/webhook/", "/health/", "/static/", "/favicon.ico"]
+DJANGO_WAF_BLOCK_RESPONSE_HANDLER = "slow_bot_visitors.waf_handlers.blocked"
+DJANGO_WAF_THROTTLE_RESPONSE_HANDLER = "slow_bot_visitors.waf_handlers.throttled"
+SLOW_BOT_VISITORS = {
+    "CACHE": "bots",
+    "EXEMPT_PATHS": [
+        r"^/static/",
+        r"^/favicon\.ico$",
+        r"^/robots\.txt$",
+        r"^/health/$",
+        r"^/github/webhook/$",
+        r"^/accounts/",  # signing in
+        r"^/admin/",
+        r"^/language/$",
+    ],
+    # programs read these and cannot solve a challenge in JavaScript: the rules limit them
+    "CHALLENGE_EXEMPT_PATHS": [
+        r"\.json$",
+        r"\.txt$",
+        r"/badge\.(svg|png)$",  # in the READMEs on GitHub, through its proxy of images
+        r"^/github/webhook/$",
+    ],
+    "RULES": [
+        {"name": "pages-minute", "rate": env("BOTS_PAGES_PER_MINUTE", default="60") + "/m"},
+        {"name": "pages-hour", "rate": env("BOTS_PAGES_PER_HOUR", default="1000") + "/h"},
+        # the same pages again in other ways (REPEATED of json_api.py): crawlers on many
+        # addresses read every pull request with every step, column and tab
+        {
+            "name": "variants",
+            "rate": env("BOTS_VARIANTS_PER_MINUTE", default="60") + "/m",
+            "key": "shared",
+            "params": [
+                "step",
+                "step_id",
+                "col",
+                "example",
+                "pull",
+                "view",
+                "tab",
+                "key",
+                "repository",
+            ],
+        },
+    ],
+    "ROBOTS": "pycal_dashboard.robots.text",
+    "SIGN_IN_URL": "/accounts/login/",
 }
 
 # Where the background work runs (webhooks, updates from GitHub and what follows them):
@@ -244,5 +324,8 @@ LOGGING = {
     "disable_existing_loggers": False,
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "root": {"handlers": ["console"], "level": env("LOG_LEVEL", default="INFO")},
-    "loggers": {"httpx": {"level": "WARNING"}},
+    "loggers": {
+        "httpx": {"level": "WARNING"},
+        "django_waf": {"handlers": ["console"], "level": "WARNING", "propagate": False},
+    },
 }

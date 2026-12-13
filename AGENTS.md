@@ -99,7 +99,18 @@ after a change, follow the rule it names instead of changing the test.
 - The tests never use the network: GitHub is faked (`tests/fakes/github.py`).
 - Never change a migration that may be applied somewhere; add a new one.
 - No inline JavaScript in templates; small static scripts in `static/` may enhance a
-  page. Every page works without JavaScript.
+  page. Every page works without JavaScript, except the challenge against bots (the maintainer
+  decided so): visitors whom django-waf finds suspicious solve a puzzle in JavaScript, and its
+  page offers to sign in instead; people who are signed in are never asked.
+- The protection against bots is the shared package
+  [django-slow-bot-visitors](https://github.com/niccokunzmann/django-slow-bot-visitors) on
+  django-waf, which community-insights uses too: change it there, release it (a tag `v1.2.3`
+  makes a release with the wheel) and pin the wheel of the release in `pyproject.toml`. It
+  counts in Redis (`REDIS_URL`, the `redis` service of `docker-compose.yml`); its settings are
+  `BOTS` in `settings.py`. Addresses for programs (JSON, text, badges, the webhooks of GitHub)
+  are never challenged, only limited; people who are signed in are never limited.
+  `tests/test_bots.py` checks the site with it and runs the tests of the package and of
+  django-waf (`python -m slow_bot_visitors.testsuite`).
 - All pages are public, except those based on private information: the
   account, the preferences, the email addresses, the webhook deliveries and
   private projects. A private repository is only in private projects and only

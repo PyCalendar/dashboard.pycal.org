@@ -12,7 +12,8 @@ The check
 4. checks that errors get their pages: a missing page is 404, not 500, pages that need
    privileges ask to sign in, and the webhook refuses unsigned deliveries.
 
-It only reads, except for one unsigned webhook delivery, which the site refuses and logs.
+It only reads, except for one unsigned webhook delivery, which the site refuses and logs. It
+names itself in its User-Agent; over the limits of visitors (429), it waits as the site asks.
 """
 
 import os
@@ -40,6 +41,11 @@ MAX_PAGES = 300
 JSON_PAGES = {"/", "/about/", "/licenses/"}
 TRIES = 3  # tries of a request that gets no answer, such as a timeout
 RETRY_PAUSE = 10
+# the check says what it is; the protection against bots counts it as a visitor who is not
+# signed in (BOTS of the settings): over a limit, it waits as long as Retry-After asks
+USER_AGENT = "dashboard-check-live/1.0 (+https://github.com/PyCalendar/dashboard.pycal.org)"
+LIMITED = 20  # waits for the limits of visitors (429) of one request at most
+LONGEST_WAIT = 65  # seconds of one wait at most
 
 
 class LiveCheck:
@@ -54,7 +60,9 @@ class LiveCheck:
             wait: How long to wait for the site to start, in seconds.
         """
         self.url = url.rstrip("/")
-        self.client = client or httpx.Client(timeout=30, follow_redirects=False)
+        self.client = client or httpx.Client(
+            timeout=30, follow_redirects=False, headers={"User-Agent": USER_AGENT}
+        )
         self.wait = wait
         self.failures: list[str] = []
         self.checked: dict[str, int] = {}
@@ -81,9 +89,30 @@ class LiveCheck:
 
         Returns:
             The answer; one with the status 599 and the reason if there was none after
-            ``TRIES`` tries, such as after timeouts while the site is busy after a restart.
+            ``TRIES`` tries, such as after timeouts while the site is busy after a restart. Over a
+            limit of visitors (429), it waits as ``Retry-After`` asks and asks again.
         """
         address = urljoin(self.url + "/", path.lstrip("/"))
+        for _ in range(LIMITED):
+            response = self.request(path, address)
+            if response.status_code != 429:
+                return response
+            wait = self.retry_after(response)
+            print(f"wait {wait:g} s {path}: the limit of visitors (429)", flush=True)
+            time.sleep(wait)
+        return response
+
+    def request(self, path: str, address: str) -> httpx.Response:
+        """GET an address, again after errors of the connection.
+
+        Parameters:
+            path: The path, for the output.
+            address: The address.
+
+        Returns:
+            The answer; one with the status 599 and the reason if there was none after
+            ``TRIES`` tries.
+        """
         for attempt in range(TRIES):
             try:
                 return self.client.get(address)
@@ -93,6 +122,27 @@ class LiveCheck:
                 if attempt + 1 < TRIES:
                     time.sleep(RETRY_PAUSE)
         return httpx.Response(599, text=reason)
+
+    @staticmethod
+    def retry_after(response: httpx.Response) -> float:
+        """How long a refused request waits: its ``Retry-After``, at least 1 s.
+
+        Parameters:
+            response: The answer 429.
+
+        Returns:
+            Seconds, at most ``LONGEST_WAIT``.
+
+        >>> LiveCheck.retry_after(httpx.Response(429, headers={"Retry-After": "7"}))
+        7.0
+        >>> LiveCheck.retry_after(httpx.Response(429))
+        5.0
+        """
+        try:
+            seconds = float(response.headers.get("retry-after", "5"))
+        except ValueError:
+            seconds = 5.0
+        return min(max(seconds, 1.0), LONGEST_WAIT)
 
     def wait_until_up(self, pause: float = 10) -> bool:
         """Wait while the site starts: 5xx answers and refused connections are retried.

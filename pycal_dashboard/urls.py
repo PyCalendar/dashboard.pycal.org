@@ -273,6 +273,8 @@ urlpatterns = [
     ),
     path("accounts/", include("allauth.urls")),
     path("admin/", admin.site.urls),
+    # the challenge in JavaScript of django-waf for visitors who may be bots
+    path("waf/", include("django_waf.urls")),
 ]
 
 handler400 = "pycal_dashboard.views.errors.bad_request"

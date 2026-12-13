@@ -85,13 +85,16 @@ the background prepares after an update make the pages fast.
 Memory
 ------
 
-The site needs little memory when it is idle, about 60 MB: one process of
-nginx and one of gunicorn with four threads (``WORKERS``, ``THREADS``). It
-loads what speaks with GitHub only when it does, and the image reads the
-licenses of the packages when it is built, into ``licenses.json``. After about
-1000 requests gunicorn replaces its process, which gives back the memory that a
-busy time took. For many visitors, raise ``WORKERS``; each process needs about
-60 MB more. The packages loaded when needed go through an import guard, so that
+The site needs little memory when it is idle, about 145 MB in all: one process
+of nginx, one of gunicorn with four threads (``WORKERS``, ``THREADS``) of about
+75 MB, the background work of about 70 MB, and about 5 MB of the ``redis``
+service. It loads what speaks with GitHub only when it does, and the image
+reads the licenses of the packages when it is built, into ``licenses.json``.
+The protection against bots costs each process about 12 MB; without Celery,
+which it does not need, and with ``redis`` before version 8, which takes 4 MB
+more. After about 1000 requests gunicorn replaces its process, which gives back
+the memory that a busy time took. For many visitors, raise ``WORKERS``; each
+process needs about 75 MB more. The packages loaded when needed go through an import guard, so that
 the threads cannot stop each other while they import them.
 
 .. _scrapers:
@@ -108,6 +111,29 @@ second, by default one, and a burst of five more at once. It answers the others
 with ``429 Too Many Requests`` and a page that asks to try again in a minute or
 to sign in. People who are signed in and the other pages are not limited. nginx keeps no address of a visitor for it: all
 of them count together.
+
+Behind it, the site protects itself with `django-slow-bot-visitors
+<https://github.com/niccokunzmann/django-slow-bot-visitors>`_, which builds on
+`django-waf <https://github.com/icvoss/django-waf>`_ and which the sites of
+PyCalendar share. It counts in the ``redis`` service of ``docker-compose.yml``
+(``REDIS_URL``; in memory only, 64 MB at most, about 5 MB idle):
+
+* Crawlers, such as the one of Google or ``python-requests``, that read what
+  ``robots.txt`` forbids them get ``403``.
+* A visitor who is not signed in loads ``BOTS_PAGES_PER_MINUTE`` and
+  ``BOTS_PAGES_PER_HOUR`` pages from one address; all of them together
+  ``BOTS_VARIANTS_PER_MINUTE`` pages that show the same pages again in other
+  ways (``?step=``, ``?col=``, ``?tab=``, ...), which crawlers on many addresses
+  read. The others get ``429`` and a page that asks to try again or to sign in.
+* django-waf blocks the addresses and agents of its rules, detects crawlers in
+  the background and asks visitors who look like bots to solve a small puzzle in
+  JavaScript, which the browser does by itself in a moment. Addresses for
+  programs (``.json``, ``.txt``, the badges, the webhooks of GitHub) are never
+  asked: they are limited instead. The people of ``SITE_ADMINS`` see its rules
+  and the log of refused requests in the Django admin, kept for 7 days.
+
+People who are signed in are never limited, and the background work runs the
+tasks of django-waf (detecting crawlers, pruning its log) every few minutes.
 
 Update
 ======
