@@ -10,7 +10,7 @@
       <p data-show-tab="overview">{% if "overview" in project.shown_tabs %}{% include "pycal_dashboard/_switch.html" with name="tab" value="overview" checked=True text=overview %}{% else %}{% include "pycal_dashboard/_switch.html" with name="tab" value="overview" text=overview %}{% endif %}</p>
       <p data-show-tab="pull-requests">{% if "pull-requests" in project.shown_tabs %}{% include "pycal_dashboard/_switch.html" with name="tab" value="pull-requests" checked=True text=pull_requests %}{% else %}{% include "pycal_dashboard/_switch.html" with name="tab" value="pull-requests" text=pull_requests %}{% endif %}</p>
     </fieldset>
-    <p class="muted">{% blocktranslate %}A hidden tab still opens at its address, and it shows while it is open. The tab Settings always shows for the writers and owners.{% endblocktranslate %}</p>
+    <p class="muted">{% blocktranslate %}A hidden tab still opens at its address, and it shows while it is open. With the Overview hidden, the address of the project leads to the first tab that shows. The tab Settings always shows for the writers and owners.{% endblocktranslate %}</p>
     <p><button class="button" data-save-tabs>{% translate "Save" %}</button></p>
   </form>
 </section>

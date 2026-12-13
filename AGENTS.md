@@ -45,8 +45,7 @@ after a change, follow the rule it names instead of changing the test.
 ## Working for a person
 
 - You work for the person who runs you. Decisions that belong to people stay theirs: names,
-  accounts, permissions of the GitHub App, releases, translations, and whether to change live
-  data. Ask about them, or leave them as open items in `todo.txt`.
+  accounts, permissions of the GitHub App, releases, and whether to change live data. Ask about them, or leave them as open items in `todo.txt`.
 - Ask questions that only the person can answer at the end of the work, not in between, and
   do the rest meanwhile.
 - Ask before deleting or overwriting files that you did not make. Files of the person that are
@@ -233,9 +232,12 @@ after a change, follow the rule it names instead of changing the test.
 
 ## Translations
 
-- Texts are marked for translation and extracted (`make messages`), but translated only when the
-  person asks: ask before translating. Until then a text shows in English. `make messages`
-  guesses no translations (no fuzzy matching). The site speaks English, German and Spanish.
+- Every text that people read is marked for translation, extracted (`make messages`) and
+  translated into German and Spanish with its change, without asking: the maintainer decided
+  so. `make messages` guesses no translations (no fuzzy matching); write them, then run it again
+  to compile them. Use the words that the translations use already, such as *Tab* and
+  *Einstellungen*, *pestaña* and *Ajustes*. `tests/test_languages.py` fails for a text without
+  its translation. The site speaks English, German and Spanish.
 
 ## Changelog and documentation
 

@@ -872,10 +872,12 @@ community: where to start, what waits for a review, who contributes.
 - [x] The settings of a project have a tab Customization (settings/customization/, for writers): "Show tabs:" with a
       switch for each tab of the top row (Overview, Pull requests: Project.TABS); Settings is never hidden; a hidden
       tab still opens at its address and shows while it is open; the backup keeps hidden_tabs
-- [ ] The person: when the Overview is hidden, should the address of the project (/projects/<slug>/, such as from
-      the list of projects) lead to the first tab shown instead of the overview?
-- [ ] The person: translate the texts of Customization (Customization, Show tabs:, the note and The tabs are saved.)
-      into German and Spanish?
+- [x] The person: when the Overview is hidden, should the address of the project (/projects/<slug>/, such as from
+      the list of projects) lead to the first tab shown instead of the overview? Decided: yes. It leads (302) to
+      Pull requests, else to Settings for writers; visitors without any tab see the overview; its JSON stays
+- [x] The person: translate the texts of Customization (Customization, Show tabs:, the note and The tabs are saved.)
+      into German and Spanish? Decided: yes, and always translate from now on: all texts are translated
+      (de, es), AGENTS.md says so, tests/test_languages.py fails for a missing translation
 - [x] All data queried from GitHub is read with GraphQL, never with the REST API (a design decision); REST only where
       GraphQL has no endpoint: the GitHub App, its installations and their tokens, the manifest, and the writes.
       The repository, its issues and pull requests, the labels, the labeled events of the step labels, the lists

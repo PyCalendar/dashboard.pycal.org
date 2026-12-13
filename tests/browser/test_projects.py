@@ -623,6 +623,9 @@ def test_hide_a_tab_of_the_top_row(signed_in, site, github, bob):
     expect(project_tabs.get_by_role("link", name="Settings")).to_be_visible()
     project_tabs.get_by_role("link", name="Pull requests").click()
     expect(page).to_have_url(f"{site}/projects/icalendar/pull-requests/")
+    page.goto(f"{site}/projects/")  # the list of projects leads to the first tab shown
+    page.get_by_role("link", name="iCalendar").first.click()
+    expect(page).to_have_url(f"{site}/projects/icalendar/pull-requests/")
 
 
 def test_a_visitor_who_chooses_columns_too_often_may_sign_in(page, site, github, bob):

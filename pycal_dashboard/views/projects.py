@@ -353,19 +353,46 @@ def update_errors(project: Project, repositories: list[Repository]) -> dict:
     }
 
 
+# the address of each tab of the top row that may be hidden (Project.TABS)
+TAB_PAGES = {"overview": "", "pull-requests": "pull-requests/"}
+
+
+def first_tab(access: ProjectAccess) -> str | None:
+    """The address of the first tab that the top row of a project shows.
+
+    Parameters:
+        access: The rights of the person in the project.
+
+    Returns:
+        The first tab shown of ``Project.TABS``, else Settings for writers; None when the person
+        sees no tab, so the overview stays.
+    """
+    project = access.project
+    if project.shown_tabs:
+        return project.path(TAB_PAGES[project.shown_tabs[0]])
+    return project.path("settings/") if access.can_write else None
+
+
 def project(request: HttpRequest, slug: str):
     """The overview of a project: its repositories with their open issues and pull requests.
+
+    With the Overview hidden (Customization), the page leads to the first tab shown; its JSON
+    stays.
 
     Parameters:
         request: The request.
         slug: The project in the address.
 
     Returns:
-        The page or its JSON.
+        The page or its JSON, or the redirect to the first tab shown.
     """
     access, moved = opened(request, slug)
     if moved:
         return moved
+    if not access.project.shows("overview") and not getattr(request, "public_json", False):
+        tab = first_tab(access)
+        if tab:
+            return redirect(tab)
     repositories = shown_repositories(access)
     status = ProjectStatus.of(access.project, repositories)
     if status.state in ("outdated", "never") and UpdateQueue.stale(access.project):

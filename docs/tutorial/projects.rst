@@ -929,7 +929,10 @@ The tab *Settings*, for writers and owners, has a second row of tabs:
    *Show tabs:* a switch for each tab of the top row, *Overview* and *Pull
    requests*, which hides it for everybody. A hidden tab still opens at its
    address and shows while it is open, such as from the tile of the open pull
-   requests. *Settings* is never hidden.
+   requests. With *Overview* hidden, the address of the project, such as from
+   the list of projects, leads to the first tab that shows: *Pull requests*,
+   else *Settings* for writers and owners; its JSON stays. *Settings* is never
+   hidden.
 *Repositories*
    The repositories of the project: add and remove them, see
    :ref:`add-repositories`. Everybody who sees the project sees its

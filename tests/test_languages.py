@@ -75,6 +75,42 @@ def test_every_translation_is_checked_and_compiled(language):
     )
 
 
+def untranslated(po: str) -> list[str]:
+    """The texts of a file of translations whose translation is empty.
+
+    Parameters:
+        po: The content of a ``django.po``.
+
+    Returns:
+        The first line of the ``msgid`` of each.
+    """
+    found = []
+    for entry in po.split("\n\n")[1:]:  # without the header
+        lines = [line for line in entry.splitlines() if not line.startswith("#")]
+        if not lines:
+            continue
+        text = "\n".join(lines)
+        strings = re.findall(r'^msgstr(?:\[\d\])? ((?:".*"\n?)+)', text + "\n", flags=re.M)
+        if any(re.fullmatch(r'""\n?', value) for value in strings):
+            found.append(lines[0].removeprefix("msgid ").strip())
+    return found
+
+
+def test_an_empty_translation_is_found():
+    po = 'msgid ""\nmsgstr "x"\n\nmsgid "A"\nmsgstr ""\n\nmsgid "B"\nmsgstr "b"\n'
+    plural = 'msgid ""\nmsgstr ""\n\nmsgid "C"\nmsgid_plural "Cs"\nmsgstr[0] "c"\nmsgstr[1] ""\n'
+    long = 'msgid ""\nmsgstr ""\n\nmsgid ""\n"D"\nmsgstr ""\n"d"\n'
+    assert untranslated(po) == ['"A"'] and untranslated(plural) == ['"C"']
+    assert untranslated(long) == []
+
+
+@pytest.mark.parametrize("language", ["de", "es"])
+def test_every_text_is_translated(language):
+    """The maintainer decided: every text is translated with its change (see AGENTS.md)."""
+    po = (LOCALE / language / "LC_MESSAGES" / "django.po").read_text()
+    assert untranslated(po) == [], "translate them, then make messages"
+
+
 def test_makemessages_guesses_no_translations():
     from pycal_dashboard.management.commands.makemessages import Command
 

@@ -68,6 +68,34 @@ def test_a_hidden_tab_opens_at_its_address_and_shows_while_open(client, project,
     assert top_tabs(page) == ["Pull requests"]
 
 
+def test_without_the_overview_the_project_leads_to_the_first_tab_shown(client, project):
+    project.hidden_tabs = ["overview"]
+    project.save()
+    answer = client.get("/projects/icalendar/")
+    assert answer.status_code == 302  # not permanent: the tabs may show again
+    assert answer["Location"] == "/projects/icalendar/pull-requests/"
+    assert client.get("/projects/icalendar/pull-requests/").status_code == 200
+
+
+def test_without_the_overview_the_json_of_the_project_stays(client, project):
+    project.hidden_tabs = ["overview"]
+    project.save()
+    answer = client.get("/projects/icalendar.json")
+    assert answer.status_code == 200 and answer.json()["name"] == "iCalendar"
+
+
+def test_without_any_tab_writers_are_led_to_the_settings(client, project, bob):
+    project.hidden_tabs = ["overview", "pull-requests"]
+    project.save()
+    client.force_login(bob)
+    answer = client.get("/projects/icalendar/")
+    assert answer.status_code == 302 and answer["Location"] == "/projects/icalendar/settings/"
+
+
+def test_the_overview_shown_is_the_page_of_the_project(client, project):
+    assert client.get("/projects/icalendar/").status_code == 200
+
+
 def test_unknown_tabs_are_ignored(client, project, bob):
     client.force_login(bob)
     client.post(PAGE, {"tab": ["settings", "nonsense", "overview"]})
@@ -89,3 +117,17 @@ def test_the_backup_keeps_the_hidden_tabs(project, bob):
     plan.apply({"hidden_tabs"}, bob)
     project.refresh_from_db()
     assert project.hidden_tabs == ["overview"]
+
+
+@pytest.mark.parametrize(
+    ("language", "title", "legend"),
+    [
+        ("en", "Customization", "Show tabs:"),
+        ("de", "Anpassung", "Tabs anzeigen:"),
+        ("es", "Personalización", "Mostrar pestañas:"),
+    ],
+)
+def test_the_customization_is_translated(client, project, bob, language, title, legend):
+    client.force_login(bob)
+    page = client.get(PAGE, HTTP_ACCEPT_LANGUAGE=language).content.decode()
+    assert f"<h2>{title}</h2>" in page and f"<legend>{legend}</legend>" in page
