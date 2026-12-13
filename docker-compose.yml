@@ -16,8 +16,37 @@ services:
     ports:
       - "5000:5000"
     env_file: .env
+    environment:
+      # the cache of the limits of visitors and bots (django-waf); without Redis, the
+      # protection lets everything through
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      - redis
     volumes:
       - ./data:/app/data   # the database, the secret key and the GitHub App
+    restart: unless-stopped
+    logging: *logging
+
+  # The counters of visitors and bots: in memory only, nothing kept on disk, at most 64 MB,
+  # the oldest keys dropped first. Reached only by the dashboard, no port outside.
+  redis:
+    image: redis:7-alpine
+    command:
+      - redis-server
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+      - --maxmemory
+      - 64mb
+      - --maxmemory-policy
+      - allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+    mem_limit: 96m
     restart: unless-stopped
     logging: *logging
 
@@ -29,6 +58,8 @@ services:
   #   image: ghcr.io/pycalendar/dashboard.pycal.org:latest
   #   entrypoint: ["python", "manage.py", "fetch_worker"]
   #   env_file: .env
+  #   environment:
+  #     REDIS_URL: redis://redis:6379/0
   #   volumes:
   #     - ./data:/app/data
   #   restart: unless-stopped

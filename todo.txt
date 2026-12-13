@@ -886,3 +886,13 @@ community: where to start, what waits for a review, who contributes.
 - [x] GraphQL needs a token: without the GitHub App and GITHUB_TOKEN a repository is not read (GitHubTokenNeeded)
 - [x] Labels are known by their node id of GraphQL (Label.node_id, StepLabel.node_id); DATA_VERSION 6 reads all
       repositories again; bots keep their login with [bot]; the GitHub name of authors is read, too
+- [x] Bot traffic: a shared package, django-slow-bot-visitors (~/django-slow-bot-visitors,
+      github.com/niccokunzmann/django-slow-bot-visitors, AGPL, pre-commit), built on django-waf and pinned by tag;
+      the same protection as community-insights, coordinated in ~/coordination.txt
+- [x] docker-compose.yml: a Redis service (redis:7-alpine, in memory only, 64 MB, allkeys-lru, no port outside) and
+      REDIS_URL for the dashboard, to be deployed first; 4 MB idle
+- [ ] The dashboard uses django-waf with Redis (REDIS_URL, .env.example, settings.rst), the WAF middleware of the
+      package that never challenges JSON and text addresses, limits for col= and the variants of pull request pages,
+      the JavaScript challenge for pages people see (AGENTS.md: JavaScript allowed for it), the privacy policy of the
+      logs of addresses, the regular tasks without Celery; release
+- [ ] After the deploy: watch how the protection works on the live site (logs, the 499 and the load)
