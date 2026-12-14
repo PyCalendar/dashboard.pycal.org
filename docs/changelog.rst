@@ -9,6 +9,18 @@ Changelog
 
 .. towncrier release notes start
 
+0.39.0 (2026-12-14)
+-------------------
+
+New features
+~~~~~~~~~~~~
+
+- In ``docker-compose.yml``, Redis is on the internal network ``redis``, which only the dashboard
+  reaches and which has no internet.
+- The setting ``DJANGO_WAF_LOG_RETENTION_DAYS`` sets the days that the log of the protection
+  against bots keeps the addresses, 7 by default; the privacy policy shows them.
+
+
 0.38.0 (2026-12-13)
 -------------------
 
