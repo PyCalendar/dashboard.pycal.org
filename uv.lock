@@ -534,7 +534,7 @@ requires-dist = [
     { name = "django", specifier = ">=5.2,<6" },
     { name = "django-allauth", extras = ["socialaccount"], specifier = ">=65" },
     { name = "django-environ", specifier = ">=0.14.0" },
-    { name = "django-slow-bot-visitors", url = "https://github.com/niccokunzmann/django-slow-bot-visitors/releases/download/v0.3.0/django_slow_bot_visitors-0.3.0-py3-none-any.whl" },
+    { name = "django-slow-bot-visitors", specifier = "==0.4.1" },
     { name = "gunicorn", specifier = ">=23" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "markdown-it-py", specifier = ">=3" },
@@ -562,7 +562,7 @@ browser = [
     { name = "pytest-playwright", specifier = ">=0.7" },
 ]
 dev = [
-    { name = "django-slow-bot-visitors", extras = ["test"], url = "https://github.com/niccokunzmann/django-slow-bot-visitors/releases/download/v0.3.0/django_slow_bot_visitors-0.3.0-py3-none-any.whl" },
+    { name = "django-slow-bot-visitors", extras = ["test"], specifier = "==0.4.1" },
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "pytest-cov" },
@@ -638,14 +638,15 @@ wheels = [
 
 [[package]]
 name = "django-slow-bot-visitors"
-version = "0.3.0"
-source = { url = "https://github.com/niccokunzmann/django-slow-bot-visitors/releases/download/v0.3.0/django_slow_bot_visitors-0.3.0-py3-none-any.whl" }
+version = "0.4.1"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "django" },
     { name = "django-waf" },
 ]
+sdist = { url = "https://files.pythonhosted.org/packages/0c/1a/d1f8b6d8f98b07623a9b2109e510b90ffa8852d80d6c943d36eed0256151/django_slow_bot_visitors-0.4.1.tar.gz", hash = "sha256:075dedb404f0da756d786755a8207ec2e56fab0fa0f78daf386eb13472e82b82", size = 321343, upload-time = "2026-12-14T11:41:26.38Z" }
 wheels = [
-    { url = "https://github.com/niccokunzmann/django-slow-bot-visitors/releases/download/v0.3.0/django_slow_bot_visitors-0.3.0-py3-none-any.whl", hash = "sha256:5c3eb2a525dba047187d486c0a14fd3e80876872ce2c87743380e95856bc0373" },
+    { url = "https://files.pythonhosted.org/packages/7f/9d/55519768f89e948ef84dce4f3e93933644e30b1919724342f5bd7cbeaa9f/django_slow_bot_visitors-0.4.1-py3-none-any.whl", hash = "sha256:61a5768ceef078f8a8f032fa34f8fc84c41f261e101d0af0954bc431781b8f94", size = 367583, upload-time = "2026-12-14T11:41:25.064Z" },
 ]
 
 [package.optional-dependencies]
@@ -657,19 +658,6 @@ test = [
     { name = "pytest-django" },
     { name = "pytest-xdist" },
 ]
-
-[package.metadata]
-requires-dist = [
-    { name = "django", specifier = ">=5.2,<6" },
-    { name = "django-waf", specifier = "==2.12.3" },
-    { name = "djangorestframework", marker = "extra == 'test'", specifier = ">=3.14" },
-    { name = "factory-boy", marker = "extra == 'test'", specifier = ">=3.3" },
-    { name = "fakeredis", marker = "extra == 'test'", specifier = ">=2.20,<2.33" },
-    { name = "pytest", marker = "extra == 'test'", specifier = ">=8" },
-    { name = "pytest-django", marker = "extra == 'test'", specifier = ">=4.9" },
-    { name = "pytest-xdist", marker = "extra == 'test'", specifier = ">=3.6" },
-]
-provides-extras = ["test"]
 
 [[package]]
 name = "django-waf"

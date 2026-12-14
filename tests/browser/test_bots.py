@@ -14,7 +14,7 @@ from playwright.sync_api import expect
 def challenged(site, settings, monkeypatch):
     """The protection of the live site with Redis (fakeredis); this browser has to solve a puzzle."""
     import django_waf.services.rule_engine as rule_engine
-    from slow_bot_visitors import counter
+    from django_slow_bot_visitors import counter
 
     settings.CACHES = {
         **settings.CACHES,

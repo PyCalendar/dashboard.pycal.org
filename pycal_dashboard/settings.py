@@ -76,7 +76,7 @@ INSTALLED_APPS = [
     "allauth.socialaccount",
     "allauth.socialaccount.providers.github",
     # the protection against bots (see BOTS below); first its page of the challenge of django-waf
-    "slow_bot_visitors",
+    "django_slow_bot_visitors",
     "django_waf",
 ]
 MIDDLEWARE = [
@@ -90,9 +90,9 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     # bots: django-waf (a challenge in JavaScript for pages, never for JSON), the robots.txt of
     # the site for crawlers, the limits of visitors who are not signed in (see BOTS below)
-    "slow_bot_visitors.waf_middleware.WafMiddleware",
-    "slow_bot_visitors.crawler_guard.CrawlerGuard",
-    "slow_bot_visitors.visitor_guard.VisitorGuard",
+    "django_slow_bot_visitors.waf_middleware.WafMiddleware",
+    "django_slow_bot_visitors.crawler_guard.CrawlerGuard",
+    "django_slow_bot_visitors.visitor_guard.VisitorGuard",
     "django.contrib.messages.middleware.MessageMiddleware",
     # after signing out: the page, if visitors see it, else the next one higher that they see
     "pycal_dashboard.signed_out.SignedOutMiddleware",
@@ -174,8 +174,8 @@ DJANGO_WAF_API_ENABLED = False
 DJANGO_WAF_LOG_RETENTION_DAYS = env.int("DJANGO_WAF_LOG_RETENTION_DAYS", default=7)
 # GitHub's webhooks, the health check of the container and the files of the site
 DJANGO_WAF_EXEMPT_PATHS = ["/github/webhook/", "/health/", "/static/", "/favicon.ico"]
-DJANGO_WAF_BLOCK_RESPONSE_HANDLER = "slow_bot_visitors.waf_handlers.blocked"
-DJANGO_WAF_THROTTLE_RESPONSE_HANDLER = "slow_bot_visitors.waf_handlers.throttled"
+DJANGO_WAF_BLOCK_RESPONSE_HANDLER = "django_slow_bot_visitors.waf_handlers.blocked"
+DJANGO_WAF_THROTTLE_RESPONSE_HANDLER = "django_slow_bot_visitors.waf_handlers.throttled"
 SLOW_BOT_VISITORS = {
     "CACHE": "bots",
     "EXEMPT_PATHS": [

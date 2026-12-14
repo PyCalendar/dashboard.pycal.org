@@ -32,8 +32,8 @@ def bots(settings, db, monkeypatch):
     limit ends during a test.
     """
     import django_waf.services.rule_engine as rule_engine
-    from slow_bot_visitors import counter
-    from slow_bot_visitors import robots as robot_rules
+    from django_slow_bot_visitors import counter
+    from django_slow_bot_visitors import robots as robot_rules
 
     monkeypatch.setattr(counter, "time", types.SimpleNamespace(time=lambda: 3600 * 500_000.0))
 
@@ -76,7 +76,7 @@ def test_the_tests_of_the_protection_and_of_django_waf_pass():
     environment = {**os.environ, "SLOW_BOT_VISITORS_TEST_WORKERS": "2"}
     environment.pop("DJANGO_SETTINGS_MODULE", None)
     result = subprocess.run(  # noqa: S603 - this Python
-        [sys.executable, "-m", "slow_bot_visitors.testsuite"],
+        [sys.executable, "-m", "django_slow_bot_visitors.testsuite"],
         capture_output=True,
         text=True,
         env=environment,
@@ -246,9 +246,9 @@ def test_the_log_of_django_waf_is_kept_for_the_days_of_the_setting(bots, setting
     from datetime import timedelta
 
     from django.utils import timezone
+    from django_slow_bot_visitors.task_functions import waf_tasks
     from django_waf.models import RequestLog
     from django_waf.testing.factories import RequestLogFactory
-    from slow_bot_visitors.task_functions import waf_tasks
 
     settings.DJANGO_WAF_LOG_RETENTION_DAYS = 3
     old, new = RequestLogFactory.create_batch(2, ip_address=ADDRESS)

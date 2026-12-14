@@ -11,7 +11,7 @@ from django.core.cache import cache
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandParser
 from django.db import close_old_connections
-from slow_bot_visitors.schedule import Schedule
+from django_slow_bot_visitors.schedule import Schedule
 
 from pycal_dashboard import worker_mode
 from pycal_dashboard.services.app_notice import AppNotice

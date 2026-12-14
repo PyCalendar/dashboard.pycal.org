@@ -105,12 +105,12 @@ after a change, follow the rule it names instead of changing the test.
 - The protection against bots is the shared package
   [django-slow-bot-visitors](https://github.com/niccokunzmann/django-slow-bot-visitors) on
   django-waf, which community-insights uses too: change it there, release it (a tag `v1.2.3`
-  makes a release with the wheel) and pin the wheel of the release in `pyproject.toml`. It
+  publishes it on PyPI, then on GitHub) and pin its version in `pyproject.toml`. It
   counts in Redis (`REDIS_URL`, the `redis` service of `docker-compose.yml`); its settings are
   `BOTS` in `settings.py`. Addresses for programs (JSON, text, badges, the webhooks of GitHub)
   are never challenged, only limited; people who are signed in are never limited.
   `tests/test_bots.py` checks the site with it and runs the tests of the package and of
-  django-waf (`python -m slow_bot_visitors.testsuite`).
+  django-waf (`python -m django_slow_bot_visitors.testsuite`).
 - All pages are public, except those based on private information: the
   account, the preferences, the email addresses, the webhook deliveries and
   private projects. A private repository is only in private projects and only

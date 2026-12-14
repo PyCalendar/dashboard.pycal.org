@@ -113,7 +113,7 @@ to sign in. People who are signed in and the other pages are not limited. nginx 
 of them count together.
 
 Behind it, the site protects itself with `django-slow-bot-visitors
-<https://github.com/niccokunzmann/django-slow-bot-visitors>`_, which builds on
+<https://pypi.org/project/django-slow-bot-visitors/>`_, which builds on
 `django-waf <https://github.com/icvoss/django-waf>`_ and which the sites of
 PyCalendar share. It counts in the ``redis`` service of ``docker-compose.yml``
 (``REDIS_URL``; in memory only, 64 MB at most, about 5 MB idle), which only the

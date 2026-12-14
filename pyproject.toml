@@ -21,7 +21,7 @@ dependencies = [
     "anybadge>=1.16.0",
     "pillow>=11",
     "pyyaml>=6",
-    "django-slow-bot-visitors",
+    "django-slow-bot-visitors==0.4.1",
     # the client of the Redis of the protection against bots: 8 takes 4 MB more in each process
     "redis>=7.1,<8",
 ]
@@ -39,9 +39,6 @@ packages = ["pycal_dashboard"]
 
 [tool.uv]
 package = false  # uv sync installs the dependencies only; the code runs from the checkout
-
-[tool.uv.sources]
-django-slow-bot-visitors = { url = "https://github.com/niccokunzmann/django-slow-bot-visitors/releases/download/v0.3.0/django_slow_bot_visitors-0.3.0-py3-none-any.whl" }
 
 [project.urls]
 Homepage = "https://dashboard.pycal.org"
@@ -66,7 +63,7 @@ browser = [
     "pytest-playwright>=0.7",
 ]
 dev = [
-    "django-slow-bot-visitors[test]",
+    "django-slow-bot-visitors[test]==0.4.1",
     "pre-commit",
     "pytest",
     "pytest-cov",

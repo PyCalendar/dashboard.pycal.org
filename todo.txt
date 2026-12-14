@@ -908,6 +908,8 @@ community: where to start, what waits for a review, who contributes.
 - [x] django-slow-bot-visitors on PyPI: the workflow publish (trusted publishing, environment PyPI) publishes a tag
       on PyPI first, then makes its release on GitHub; the prompts are recorded there with ai-prompt-auto-commit;
       the package is renamed django_slow_bot_visitors as the repository (0.4.0)
-- [ ] PyPI refused 0.4.0: no trusted publisher matches publish.yml with the environment PyPI (the person checks it)
-- [ ] Pin django-slow-bot-visitors==0.4.0 from PyPI and use the name django_slow_bot_visitors
-- [ ] Sencho: the stack's own docker-compose.yml needs the redis service and its network (the person deploys it)
+- [x] PyPI trusts tests.yml (the person said): on a tag, the tests, then PyPI, then the release on GitHub, as in
+      recurring-ical-events; 0.4.1 is the first version on PyPI (0.4.0 has no release)
+- [x] Pin django-slow-bot-visitors==0.4.1 from PyPI and use the name django_slow_bot_visitors
+- [x] Sencho: the person deployed the redis service on the live site
+- [ ] Check the live site after the deploy with Redis (the person asked)
