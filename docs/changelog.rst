@@ -9,6 +9,15 @@ Changelog
 
 .. towncrier release notes start
 
+0.39.1 (2026-12-14)
+-------------------
+
+Maintenance
+~~~~~~~~~~~
+
+- django-slow-bot-visitors 0.4.1 from PyPI, its package now named ``django_slow_bot_visitors``.
+
+
 0.39.0 (2026-12-14)
 -------------------
 

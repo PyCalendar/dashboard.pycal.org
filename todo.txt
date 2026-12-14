@@ -912,4 +912,7 @@ community: where to start, what waits for a review, who contributes.
       recurring-ical-events; 0.4.1 is the first version on PyPI (0.4.0 has no release)
 - [x] Pin django-slow-bot-visitors==0.4.1 from PyPI and use the name django_slow_bot_visitors
 - [x] Sencho: the person deployed the redis service on the live site
-- [ ] Check the live site after the deploy with Redis (the person asked)
+- [x] Check the live site after the deploy with Redis (the person asked): Redis and its network run, but the
+      dashboard has no REDIS_URL (no line of the worker's tasks of django-waf), so django-waf is off
+- [ ] Sencho: REDIS_URL=redis://redis:6379/0 for the dashboard (environment of the stack or its .env), and
+      depends_on redis (the person edits the stack); then watch the protection on the live site again
