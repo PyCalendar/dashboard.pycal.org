@@ -6,7 +6,25 @@ in :data:`MODELS`, and when a page loads anything from another site than those o
 :data:`EXTERNAL_HOSTS`.
 """
 
+from django.conf import settings
+from django.utils.functional import lazy
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import ngettext
+
+
+def bots_why() -> str:
+    """Why the protection against bots keeps its log, and for how many days.
+
+    Returns:
+        The text, translated, with ``%(site_name)s`` left for the page to fill in.
+    """
+    days = settings.DJANGO_WAF_LOG_RETENTION_DAYS
+    return ngettext(
+        "To keep %(site_name)s fast for people when programs read it; deleted after %(days)d day.",
+        "To keep %(site_name)s fast for people when programs read it; deleted after %(days)d days.",
+        days,
+    ) % {"days": days, "site_name": "%(site_name)s"}
+
 
 # The data that the site keeps of people: what, whose, who sees it, and why.
 DATA = {
@@ -115,9 +133,7 @@ DATA = {
         ),
         "whose": _("Everybody who visits %(site_name)s without signing in"),
         "seen_by": _("The people who run %(site_name)s"),
-        "why": _(
-            "To keep %(site_name)s fast for people when programs read it; deleted after 7 days."
-        ),
+        "why": lazy(bots_why, str)(),
     },
     "requests": {
         "what": _(

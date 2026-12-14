@@ -130,6 +130,10 @@ The container
    The pages per minute of all visitors who are not signed in together that
    show the same pages again in other ways, such as ``?step=``, ``?col=`` and
    ``?tab=``, which crawlers on many addresses read. Default: ``60``.
+``DJANGO_WAF_LOG_RETENTION_DAYS``
+   The days that django-waf keeps the log of the requests that it refused or
+   challenged, with their addresses, in the Django admin; the background deletes
+   older entries, and the privacy policy shows the days. Default: ``7``.
 ``FETCH_WORKER``
    Where the background work runs: the webhooks of GitHub, the updates of the
    repositories and what follows them, such as the comments of the message.

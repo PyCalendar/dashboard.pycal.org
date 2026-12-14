@@ -219,3 +219,40 @@ def test_people_who_are_signed_in_are_never_asked_to_solve_a_puzzle(client, bots
     challenge()
     client.force_login(bob)
     assert visit(client, "/projects/").status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("days", "text"),
+    [(7, "deleted after 7 days."), (30, "deleted after 30 days."), (1, "deleted after 1 day.")],
+)
+def test_the_privacy_policy_says_how_long_the_log_of_django_waf_is_kept(
+    client, db, settings, days, text
+):
+    """``DJANGO_WAF_LOG_RETENTION_DAYS`` sets the days, which the page Privacy shows."""
+    settings.DJANGO_WAF_LOG_RETENTION_DAYS = days
+    page = client.get("/about/privacy/", HTTP_ACCEPT_LANGUAGE="en").content.decode()
+    assert text in page
+
+
+def test_the_privacy_policy_says_how_long_the_log_is_kept_in_german(client, db, settings):
+    """The days of the log of django-waf are translated with their plural."""
+    settings.DJANGO_WAF_LOG_RETENTION_DAYS = 3
+    page = client.get("/about/privacy/", HTTP_ACCEPT_LANGUAGE="de").content.decode()
+    assert "3 Tagen" in page
+
+
+def test_the_log_of_django_waf_is_kept_for_the_days_of_the_setting(bots, settings):
+    """The background deletes the entries of the log that are older than the setting."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+    from django_waf.models import RequestLog
+    from django_waf.testing.factories import RequestLogFactory
+    from slow_bot_visitors.task_functions import waf_tasks
+
+    settings.DJANGO_WAF_LOG_RETENTION_DAYS = 3
+    old, new = RequestLogFactory.create_batch(2, ip_address=ADDRESS)
+    RequestLog.objects.filter(pk=old.pk).update(timestamp=timezone.now() - timedelta(days=4))
+    RequestLog.objects.filter(pk=new.pk).update(timestamp=timezone.now() - timedelta(days=2))
+    waf_tasks().prune_request_logs()
+    assert list(RequestLog.objects.values_list("pk", flat=True)) == [new.pk]

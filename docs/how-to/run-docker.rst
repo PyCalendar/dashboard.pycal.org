@@ -116,7 +116,8 @@ Behind it, the site protects itself with `django-slow-bot-visitors
 <https://github.com/niccokunzmann/django-slow-bot-visitors>`_, which builds on
 `django-waf <https://github.com/icvoss/django-waf>`_ and which the sites of
 PyCalendar share. It counts in the ``redis`` service of ``docker-compose.yml``
-(``REDIS_URL``; in memory only, 64 MB at most, about 5 MB idle):
+(``REDIS_URL``; in memory only, 64 MB at most, about 5 MB idle), which only the
+dashboard reaches, on the internal network ``redis`` without the internet:
 
 * Crawlers, such as the one of Google or ``python-requests``, that read what
   ``robots.txt`` forbids them get ``403``.
@@ -130,7 +131,8 @@ PyCalendar share. It counts in the ``redis`` service of ``docker-compose.yml``
   JavaScript, which the browser does by itself in a moment. Addresses for
   programs (``.json``, ``.txt``, the badges, the webhooks of GitHub) are never
   asked: they are limited instead. The people of ``SITE_ADMINS`` see its rules
-  and the log of refused requests in the Django admin, kept for 7 days.
+  and the log of refused requests in the Django admin, kept for 7 days
+  (``DJANGO_WAF_LOG_RETENTION_DAYS``).
 
 People who are signed in are never limited, and the background work runs the
 tasks of django-waf (detecting crawlers, pruning its log) every few minutes.

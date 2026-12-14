@@ -22,13 +22,17 @@ services:
       REDIS_URL: redis://redis:6379/0
     depends_on:
       - redis
+    networks:
+      - default   # the internet: GitHub, the port 5000
+      - redis
     volumes:
       - ./data:/app/data   # the database, the secret key and the GitHub App
     restart: unless-stopped
     logging: *logging
 
   # The counters of visitors and bots: in memory only, nothing kept on disk, at most 64 MB,
-  # the oldest keys dropped first. Reached only by the dashboard, no port outside.
+  # the oldest keys dropped first. Reached only by the dashboard, on the network redis: no port
+  # outside, no internet.
   redis:
     image: redis:7-alpine
     command:
@@ -47,6 +51,8 @@ services:
       timeout: 3s
       retries: 3
     mem_limit: 96m
+    networks:
+      - redis
     restart: unless-stopped
     logging: *logging
 
@@ -60,7 +66,16 @@ services:
   #   env_file: .env
   #   environment:
   #     REDIS_URL: redis://redis:6379/0
+  #   networks:
+  #     - default
+  #     - redis
   #   volumes:
   #     - ./data:/app/data
   #   restart: unless-stopped
   #   logging: *logging
+
+networks:
+  default:
+  # Between the dashboard and Redis only: internal, so Redis reaches nothing outside.
+  redis:
+    internal: true

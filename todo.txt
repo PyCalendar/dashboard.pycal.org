@@ -902,3 +902,12 @@ community: where to start, what waits for a review, who contributes.
       suites (tests/test_bots.py); in parallel (pytest-xdist and the three suites at once): about 25 s
 - [x] Browser tests: Chromium solves the puzzle and gets the page; without JavaScript the page offers to sign in
 - [ ] After the deploy: watch how the protection works on the live site (logs, the 499 and the load)
+- [x] An environment variable for the days of django-waf's log of addresses: DJANGO_WAF_LOG_RETENTION_DAYS
+      (default 7), shown in the privacy policy with its plural (de, es)
+- [x] docker-compose.yml: Redis on its own internal network redis, which only the dashboard (and the worker) reach
+- [x] django-slow-bot-visitors on PyPI: the workflow publish (trusted publishing, environment PyPI) publishes a tag
+      on PyPI first, then makes its release on GitHub; the prompts are recorded there with ai-prompt-auto-commit;
+      the package is renamed django_slow_bot_visitors as the repository (0.4.0)
+- [ ] PyPI refused 0.4.0: no trusted publisher matches publish.yml with the environment PyPI (the person checks it)
+- [ ] Pin django-slow-bot-visitors==0.4.0 from PyPI and use the name django_slow_bot_visitors
+- [ ] Sencho: the stack's own docker-compose.yml needs the redis service and its network (the person deploys it)

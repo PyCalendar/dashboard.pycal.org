@@ -170,7 +170,8 @@ DJANGO_WAF_TRUSTED_PROXIES = ["127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192
 DJANGO_WAF_FEED_ENABLED = False  # no lists of addresses from other sites, nothing sent to them
 DJANGO_WAF_FEED_REPORT = False
 DJANGO_WAF_API_ENABLED = False
-DJANGO_WAF_LOG_RETENTION_DAYS = 7  # the addresses in the log of refused requests
+# the days that the log of refused requests keeps the addresses; the privacy policy says so
+DJANGO_WAF_LOG_RETENTION_DAYS = env.int("DJANGO_WAF_LOG_RETENTION_DAYS", default=7)
 # GitHub's webhooks, the health check of the container and the files of the site
 DJANGO_WAF_EXEMPT_PATHS = ["/github/webhook/", "/health/", "/static/", "/favicon.ico"]
 DJANGO_WAF_BLOCK_RESPONSE_HANDLER = "slow_bot_visitors.waf_handlers.blocked"
